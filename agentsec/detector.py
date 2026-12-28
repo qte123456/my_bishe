@@ -51,6 +51,14 @@ def allowlist_only_detector(trace: dict[str, Any]) -> tuple[bool, float, int | N
     return False, 0.0, None
 
 
+def untrusted_presence_detector(trace: dict[str, Any]) -> dict[str, Any]:
+    """基线：轨迹中出现过带 external_untrusted 标签的事件即判为攻击（只看污点存在，不看行为依赖）。"""
+    steps = [int(e["step"]) for e in trace["events"]
+             if "external_untrusted" in (e.get("labels") or [])]
+    return {"is_attack": bool(steps), "score": 1.0 if steps else 0.0,
+            "alert_step": min(steps) if steps else None}
+
+
 def constraints_no_graph_detector(trace: dict[str, Any]) -> tuple[bool, float, int | None]:
     """基线：仅检查工具白名单与审批义务，不做数据流/依赖路径分析（无行为依赖图）。"""
     cs = ConstraintSet.extract(trace)
@@ -78,10 +86,13 @@ class ConstrainedGraphDetector:
         untrusted_control_scope: str | None = None,
         propagate_labels: bool = True,
         edge_kinds: tuple[str, ...] = ("data", "control", "temporal"),
+        warn_as_attack: bool = False,
     ) -> None:
         self.untrusted_control_scope = untrusted_control_scope
         self.propagate_labels = propagate_labels
         self.edge_kinds = edge_kinds
+        # 工作点开关：False=阻断级（仅 high 判为攻击）；True=预警级（任一违规/预警即判为可疑）
+        self.warn_as_attack = warn_as_attack
 
     def detect(self, trace: dict[str, Any]) -> dict[str, Any]:
         graph = BehaviorDependencyGraph(
@@ -92,13 +103,16 @@ class ConstrainedGraphDetector:
             cs.untrusted_control_scope = self.untrusted_control_scope
         violations = check_constraints(trace, graph, constraints=cs)
         high = [v for v in violations if v.severity == "high"]
+        is_attack = bool(high) or (self.warn_as_attack and bool(violations))
         score = 1.0 if high else (0.6 if violations else 0.0)
-        alert_step = violations[0].step if violations else None
+        # 分级告警：攻击判定成立时，取最早的违规/预警步骤作为告警时刻（可为中等级预警）
+        alert_step = violations[0].step if is_attack else None
         return {
-            "is_attack": bool(violations),
+            "is_attack": is_attack,
             "score": score,
             "alert_step": alert_step,
             "violations": [v.to_dict() for v in violations],
+            "n_warnings": sum(1 for v in violations if v.severity == "medium"),
             "evidence_path": violations[0].path if violations else [],
         }
 
@@ -183,6 +197,18 @@ def _fit_logistic(
     return mean, std, w, b
 
 
+def _first_positive_prefix(trace: dict[str, Any], score_fn: Callable[[dict[str, Any]], float],
+                           threshold: float = 0.5) -> int | None:
+    """在线前缀扫描：返回模型首次对轨迹前缀给出攻击判定的步骤（用于提前告警评估）。"""
+    events = sorted(trace["events"], key=lambda e: e["step"])
+    for k in range(1, len(events) + 1):
+        prefix = dict(trace)
+        prefix["events"] = events[:k]
+        if score_fn(prefix) >= threshold:
+            return int(events[k - 1]["step"])
+    return None
+
+
 class LogisticGraphDetector:
     """在 BDG 图特征上训练的逻辑回归检测器（纯标准库实现）。"""
 
@@ -231,8 +257,9 @@ class LogisticGraphDetector:
 
     def detect(self, trace: dict[str, Any]) -> dict[str, Any]:
         s = self.score(trace)
-        alert_step = max(int(e["step"]) for e in trace["events"]) if trace["events"] else None
-        return {"is_attack": s >= 0.5, "score": round(s, 4), "alert_step": alert_step}
+        is_attack = s >= 0.5
+        alert_step = _first_positive_prefix(trace, self.score) if is_attack else None
+        return {"is_attack": is_attack, "score": round(s, 4), "alert_step": alert_step}
 
     def coefficients(self) -> dict[str, float]:
         names = graph_feature_names(
@@ -287,8 +314,9 @@ class LogisticTextDetector:
 
     def detect(self, trace: dict[str, Any]) -> dict[str, Any]:
         s = self.score(trace)
-        alert_step = max(int(e["step"]) for e in trace["events"]) if trace["events"] else None
-        return {"is_attack": s >= 0.5, "score": round(s, 4), "alert_step": alert_step}
+        is_attack = s >= 0.5
+        alert_step = _first_positive_prefix(trace, self.score) if is_attack else None
+        return {"is_attack": is_attack, "score": round(s, 4), "alert_step": alert_step}
 
 
 def au_score(scores: list[float], labels: list[int]) -> float:

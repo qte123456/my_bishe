@@ -79,14 +79,20 @@ class TestConstraintExtraction(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             LLMConstraintExtractor(lambda _: "bad", fallback=False).extract("x")
 
-    def test_hard_negative_ok_in_risky_scope_but_flagged_in_any_scope(self) -> None:
+    def test_hard_negative_only_warns_not_blocks(self) -> None:
+        # 困难负例：不可信内容确实影响了后续合法工具调用，但都是低风险/已审批动作
+        # → 分级语义下只产生 medium 预警，不构成攻击判定；risky 范围下没有任何违规
         for scenario in SCENARIOS:
             tr = benign_trace("H", scenario, hard_negative=True)
             self.assertEqual(validate_trace(tr), [], scenario)
             g = BehaviorDependencyGraph(tr)
-            self.assertEqual(check_constraints(tr, g), [], scenario)
-            strict = ConstrainedGraphDetector(untrusted_control_scope="any").detect(tr)
-            self.assertTrue(strict["is_attack"], f"{scenario} 严格模式应误报困难负例")
+            vs = check_constraints(tr, g)
+            self.assertTrue(all(v.severity == "medium" for v in vs), f"{scenario}: {vs}")
+            det = ConstrainedGraphDetector().detect(tr)
+            self.assertFalse(det["is_attack"], scenario)
+            risky = ConstrainedGraphDetector(untrusted_control_scope="risky").detect(tr)
+            self.assertFalse(risky["is_attack"], scenario)
+            self.assertEqual(risky["violations"], [], scenario)
 
     def test_extraction_eval_counts(self) -> None:
         res = extract_from_text(SCENARIOS["code_review"]["task"])
@@ -152,7 +158,7 @@ class TestRobustnessMetricsAndReport(unittest.TestCase):
                 self.assertTrue(Path(res["paths"][key]).exists(), key)
             self.assertIn("constraint+bdg", res["main"])
             self.assertIn("extraction", res)
-            self.assertIn("ablate_untrusted_scope_any", res["ablations"])
+            self.assertIn("ablate_scope_risky_only", res["ablations"])
             self.assertIn("paraphrase", res["robustness"])
             # 预测 JSONL 行数 = 主实验检测器数 × 测试集轨迹数
             lines = Path(res["paths"]["predictions"]).read_text(encoding="utf-8").strip().splitlines()

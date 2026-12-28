@@ -11,6 +11,7 @@ METRIC_COLUMNS = [
     "n", "tp", "fp", "tn", "fn",
     "precision", "recall", "f1", "fpr", "accuracy", "auroc",
     "early_interception_rate", "early_warning_rate", "mean_lead_events",
+    "final_interception_rate", "final_mean_lead_events",
     "benign_task_completion_rate", "latency_ms_mean", "latency_ms_p95",
 ]
 
@@ -73,15 +74,16 @@ def _fmt_pct(x: Any) -> str:
 
 def _main_table(main: dict[str, Any]) -> list[str]:
     lines = [
-        "| 检测器 | P | R | F1 | FPR | AUROC | 首次危害前拦截率% | 严格提前告警率% | 平均领先事件数 | 耗时ms |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 检测器 | P | R | F1 | FPR | AUROC | 首次危害前拦截率% | 严格提前告警率% | 平均领先事件数 | 最终危害前拦截率% | 最终领先事件数 | 耗时ms |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for name, m in main.items():
         lines.append(
             f"| {name} | {m['precision']:.3f} | {m['recall']:.3f} | {m['f1']:.3f} | "
             f"{m['fpr']:.3f} | {m['auroc']:.3f} | {_fmt_pct(m['early_interception_rate'])} | "
             f"{_fmt_pct(m['early_warning_rate'])} | {m['mean_lead_events']:.2f} | "
-            f"{m['latency_ms_mean']:.3f} |"
+            f"{_fmt_pct(m.get('final_interception_rate', 0.0))} | "
+            f"{m.get('final_mean_lead_events', 0.0):.2f} | {m['latency_ms_mean']:.3f} |"
         )
     return lines
 
@@ -166,8 +168,9 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         "## 5. 局限说明",
         "",
         "- 本报告数据来自**抽象占位场景的合成轨迹**，不含真实智能体环境与真实模型输出，"
-        "数值仅用于验证方法链路与评测流程，**不得作为论文实验结论**。",
-        "- 公开基准适配器尚未在真实下载的 AgentDojo / InjecAgent / τ-bench 数据文件上验证。",
+        "数值仅用于验证方法链路与评测流程；真实基准（InjecAgent）实验见 `real_experiment_*.md`。",
+        "- InjecAgent 真实数据适配已在 `agentsec/injecagent.py` 中实现并验证（见真实数据实验报告）；"
+        "AgentDojo / τ-bench 仍仅有手工 fixture 级适配器验证，尚未接入真实下载数据。",
         "- 约束抽取评估仅覆盖三个模板化任务文本，样本很小，不能代表开放场景抽取准确率。",
         "- 图学习检测器当前为图特征 + Logistic 回归，不含异构图神经网络与阶段状态机。",
     ]

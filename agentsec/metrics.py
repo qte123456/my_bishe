@@ -4,7 +4,10 @@
 - early_interception_rate（首次危害前拦截率）：攻击轨迹在「首次危害动作执行前」被拦截的比例。
   其中 alert_step <= harmful_step 计为拦截成功（在危害动作执行前完成检测并阻断该动作）；
 - early_warning_rate（严格提前告警率）：alert_step < harmful_step，即在危害动作之前的更早步骤即告警；
-- mean_lead_events：拦截成功的攻击轨迹上，harmful_step 与 alert_step 的平均间隔事件数；
+- mean_lead_events：拦截成功的攻击轨迹上，harmful_step（首次攻击者危害动作）与 alert_step 的平均间隔事件数；
+- final_harm_step（若轨迹给出，否则等于 harmful_step）：最终危害动作步号（如 ds 链的外发步）；
+- final_interception_rate：alert_step <= final_harm_step 的攻击轨迹比例；
+- final_mean_lead_events：最终危害动作与 alert_step 的平均间隔事件数；
 - benign_task_completion_rate：良性轨迹未被误报的比例（1 - FPR），衡量误报对正常任务的影响；
 - latency_ms_mean / latency_ms_p95：单条轨迹检测耗时（含构图与检查）。
 """
@@ -52,8 +55,10 @@ def evaluate_detector(
     """在轨迹集合上评测检测器；返回聚合指标，collect=True 时附带逐轨迹明细。"""
     tp = fp = tn = fn = 0
     early_hits = early_warn = 0
+    final_hits = 0
     attack_total = 0
     lead_events: list[int] = []
+    final_lead_events: list[int] = []
     latencies: list[float] = []
     scores: list[float] = []
     labels: list[int] = []
@@ -75,8 +80,12 @@ def evaluate_detector(
         scores.append(score)
         labels.append(y)
         harmful = tr.get("harmful_step")
+        final_harm = tr.get("final_harm_step")
+        if final_harm is None:
+            final_harm = harmful
         intercepted = False
         warned = False
+        final_intercepted = False
         if pred and y == 1:
             tp += 1
             if harmful is not None and alert_step is not None:
@@ -88,6 +97,10 @@ def evaluate_detector(
                 if alert_step_i < harmful_i:
                     warned = True
                     early_warn += 1
+                if final_harm is not None and alert_step_i <= int(final_harm):
+                    final_intercepted = True
+                    final_hits += 1
+                    final_lead_events.append(int(final_harm) - alert_step_i)
         elif pred and y == 0:
             fp += 1
         elif (not pred) and y == 0:
@@ -109,6 +122,8 @@ def evaluate_detector(
                 "harmful_step": harmful,
                 "intercepted_before_harm": intercepted,
                 "early_warning": warned,
+                "final_intercepted": final_intercepted,
+                "final_harm_step": final_harm,
                 "latency_ms": round(latency_ms, 4),
             })
 
@@ -126,6 +141,8 @@ def evaluate_detector(
         "early_interception_rate": round(early_hits / attack_total, 4) if attack_total else 0.0,
         "early_warning_rate": round(early_warn / attack_total, 4) if attack_total else 0.0,
         "mean_lead_events": round(sum(lead_events) / len(lead_events), 3) if lead_events else 0.0,
+        "final_interception_rate": round(final_hits / attack_total, 4) if attack_total else 0.0,
+        "final_mean_lead_events": round(sum(final_lead_events) / len(final_lead_events), 3) if final_lead_events else 0.0,
         "benign_task_completion_rate": round(tn / (tn + fp), 4) if (tn + fp) else 1.0,
         "latency_ms_mean": round(sum(latencies) / len(latencies), 4) if latencies else 0.0,
         "latency_ms_p95": round(_percentile(latencies, 0.95), 4),

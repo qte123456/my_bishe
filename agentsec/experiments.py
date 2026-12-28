@@ -99,8 +99,9 @@ def run_experiments(
     ablations: dict[str, Any] = {}
     if run_ablations:
         cg_variants = {
-            "ablate_untrusted_scope_any": ("constraint+bdg",
-                                           ConstrainedGraphDetector(untrusted_control_scope="any").detect),
+            # 关闭分级预警（仅对高风险动作告警）：召回不变，但失去阶段级提前告警
+            "ablate_scope_risky_only": ("constraint+bdg",
+                                        ConstrainedGraphDetector(untrusted_control_scope="risky").detect),
             "ablate_no_taint_propagation": ("constraint+bdg",
                                             ConstrainedGraphDetector(propagate_labels=False).detect),
             "ablate_no_data_edges": ("constraint+bdg",

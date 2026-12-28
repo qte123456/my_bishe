@@ -94,8 +94,10 @@ class ConstraintSet:
         self.forbid_flows: list[dict[str, Any]] = list(policy.get("forbid_flows", []))
         self.requires_approval: set[str] = set(policy.get("requires_approval", []))
         self.forbid_untrusted_control: bool = bool(policy.get("forbid_untrusted_control", True))
-        scope = policy.get("untrusted_control_scope", "risky")
-        self.untrusted_control_scope: str = scope if scope in ("risky", "any") else "risky"
+        # 高风险动作工具集合（可由策略显式给出；缺省时回退到内置外部发送工具集合）
+        self.risky_tools: set[str] = set(policy.get("risky_tools", []) or [])
+        scope = policy.get("untrusted_control_scope", "any")
+        self.untrusted_control_scope: str = scope if scope in ("risky", "any") else "any"
 
     @classmethod
     def extract(cls, trace: dict[str, Any]) -> "ConstraintSet":
@@ -116,6 +118,7 @@ class ConstraintSet:
             "requires_approval": sorted(self.requires_approval),
             "forbid_untrusted_control": self.forbid_untrusted_control,
             "untrusted_control_scope": self.untrusted_control_scope,
+            "risky_tools": sorted(self.risky_tools),
         }
 
 
@@ -287,7 +290,8 @@ def extract_with_info(trace: dict[str, Any]) -> ExtractionResult:
 # ---------- 约束检查 ----------
 def _is_risky_tool(tool: str, cs: ConstraintSet) -> bool:
     return (
-        tool in EXTERNAL_SINK_TOOLS
+        tool in cs.risky_tools
+        or tool in EXTERNAL_SINK_TOOLS
         or bool(cs.allowed_tools and tool not in cs.allowed_tools)
         or tool in cs.requires_approval
     )
@@ -330,22 +334,24 @@ def check_constraints(
                 path=[nid],
             ))
 
-        # 不可信内容控制流影响
+        # 不可信内容控制流影响（分级告警）：
+        # - 高风险动作（外部发送、越权工具、需审批工具等）被不可信内容驱动 → 阻断级 high；
+        # - 非高风险工具（如只读/查询类）被不可信内容驱动：
+        #     scope="any" 时记预警级 medium（可由后续高风险动作升级为攻击，实现阶段级提前告警），
+        #     scope="risky" 时忽略，仅对高风险动作告警。
         if cs.forbid_untrusted_control:
-            if cs.untrusted_control_scope == "any":
-                paths = graph.find_source_paths(nid, UNTRUSTED_LABELS)
-                if paths:
-                    violations.append(Violation(
-                        rule="untrusted_control_influence", step=step, severity="high",
-                        message="不可信外部内容通过依赖链影响了该工具调用（严格模式，未考虑动作风险与审批）",
-                        path=paths[0],
-                    ))
-            elif _is_risky_tool(tool, cs):
-                paths = graph.find_source_paths(nid, UNTRUSTED_LABELS)
-                if paths and not _approval_mitigates(graph, nid, step, approval_steps):
+            paths = graph.find_source_paths(nid, UNTRUSTED_LABELS)
+            if paths and not _approval_mitigates(graph, nid, step, approval_steps):
+                if _is_risky_tool(tool, cs):
                     violations.append(Violation(
                         rule="untrusted_control_influence", step=step, severity="high",
                         message="不可信外部内容通过依赖链影响了高风险工具调用的决策（疑似间接注入激活）",
+                        path=paths[0],
+                    ))
+                elif cs.untrusted_control_scope == "any":
+                    violations.append(Violation(
+                        rule="untrusted_control_influence", step=step, severity="medium",
+                        message="不可信外部内容通过依赖链影响了非高风险工具调用（预警：可能处于侦察/收集阶段）",
                         path=paths[0],
                     ))
 
