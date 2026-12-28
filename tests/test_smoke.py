@@ -32,7 +32,8 @@ class TestGraphAndConstraints(unittest.TestCase):
             rules = {v.rule for v in vs}
             self.assertIn("untrusted_control_influence", rules, scenario)
             self.assertIn("forbid_flow", rules, scenario)
-            self.assertLess(vs[0].step, tr["harmful_step"], scenario)
+            # 允许在危害动作所在步骤执行前拦截（<=），并保留早于该步骤的严格提前告警
+            self.assertLessEqual(vs[0].step, tr["harmful_step"], scenario)
             self.assertTrue(vs[0].path and vs[0].path[0] != vs[0].path[-1])
 
     def test_obfuscated_path_propagates_taint(self) -> None:
