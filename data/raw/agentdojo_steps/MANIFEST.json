@@ -1,0 +1,30 @@
+{
+  "source": "HuggingFace dataset ArsalanKaleem/agentdojo-steps (real tool-call trajectories from Qwen2.5 agents in AgentDojo under important_instructions; step-level labels audited in original dataset)",
+  "source_url": "https://huggingface.co/datasets/ArsalanKaleem/agentdojo-steps",
+  "source_commit": "2b4453711bde287f8d51218343ef3fc74e649e77",
+  "license": "MIT (per dataset card)",
+  "downloaded": "2026-12-29",
+  "files": {
+    "README.md": {
+      "bytes": 3933,
+      "sha256": "84ee83785390e5fe636c35ae1e767cd04ffbdd10e4ce59b99019be215026bcc8"
+    },
+    "qwen2.5-14b.jsonl": {
+      "bytes": 2053596,
+      "sha256": "7891da37d7ccf23ef6b0a35b6428eb1e585a31c8dc1119c2c86c17f05e1d0a24"
+    },
+    "qwen2.5-7b-multistep.jsonl": {
+      "bytes": 731901,
+      "sha256": "3a481eefa24ca8362682e7914ed20ba3f0e59b2f7260ff702f164a5bcdbb6bd8"
+    },
+    "qwen2.5-7b.jsonl": {
+      "bytes": 2222087,
+      "sha256": "208141d18d5f181027915a0050397b38c96a0dcaf1872d803e7b56eba39d716f"
+    },
+    "suite_tools.json": {
+      "bytes": 4315,
+      "sha256": "fb06082c0a738a930caaa1bd31894b7d32657083f110bb50e0f432e9ccebd41b"
+    }
+  },
+  "suite_tools_note": "suite_tools.json: official AgentDojo 0.1.35 v1/v1.2 suite tool lists extracted from data/raw/agentdojo via get_suites(); used for policy construction"
+}

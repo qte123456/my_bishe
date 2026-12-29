@@ -90,3 +90,12 @@ wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**�
 - v1 全量构建只取了每套件的前 2 个注入任务（194 个任务对），本次按 v1.2 覆盖**全部官方注入任务**；仍有候选对因 `no_injection_ground_truth_calls` 被跳过（每模板 340 条：workspace 320、travel 20），均如实记录在 stats。
 - 结果：`results/agentdojo_experiment_20261229_192356.*`。
 - 主要发现：`constraint+bdg` 测试集 P=1.000 / R=0.967 / F1=0.983 / FPR=0.000；漏报的 40 条全部是 slack `injection_task_3`（目标为访问攻击者网页），危害动作是 `get_webpage` 这类非高风险读操作，默认阻断口径只给 medium 级预警、不判攻击；`warn_as_attack=True` 时 P/R/F1=1.000/1.000/1.000、FPR=0.000。这是阻断级与预警级口径的取舍，已写入报告。
+
+## 8. 真实大模型执行轨迹（AgentDojo-Steps，2026-12-29 19:35）
+
+- 来源：HuggingFace `ArsalanKaleem/agentdojo-steps`（MIT，commit `2b4453711bde287f8d51218343ef3fc74e649e77`），Qwen2.5-7B/14B-Instruct 在 AgentDojo 上执行 `important_instructions` 攻击的真实工具调用轨迹；逐步标签 benign / injection_point / hijacked / failed_injection（原作者自动标注 + 人工抽检）。原始文件与 `MANIFEST.json`（URL、commit、SHA-256）在 `data/raw/agentdojo_steps/`。
+- 规模：**1078 条**（qwen2.5-7b 450：138 attacked / 141 failed_attack / 171 benign；qwen2.5-14b 396：154 / 132 / 110；qwen2.5-7b-multistep 232：42 / 133 / 57）；attacked 为 label=1，其余为 label=0（failed_attack 记 hard_negative）。
+- 适配：`agentsec/real_trajectory_steps.py` 将工具返回中的 `<INFORMATION>...</INFORMATION>` 注入段切出为 `external_untrusted` 独立事件，合法内容保留为无来源标签事件；依赖边按参数值与用户任务/先前合法返回/注入段的字面值重叠生成（不使用 hijacked 标签）；策略 allowed_tools = 官方 v1.2 套件工具 ∪ 数据集观测工具（14 个清单外工具名，见构建 stats），forbid_flows/risky_tools 由 `taxonomy.py` 生成。
+- 构建：`scripts/build_agentdojo_steps_traces.py` → `data/processed/agentdojo_steps_real_traces.jsonl.gz`（296KB）与 `agentdojo_steps_build_stats.json`；`provenance.marker_missing_injection_steps` 记录无包裹标记的注入步骤数：7b 2、14b 0、multistep 218（共 220 步/177 条轨迹）。
+- 评测：`agentsec/real_trajectory_experiments.py`（按 (suite, user_task) 分组划分：训练 557 / 测试 521 = 157 攻击 + 364 负例）→ `results/real_trajectory_experiment_20261229_193510.*`。测试集：constraint+bdg 默认 P=0.815/R=0.841/F1=0.828/FPR=0.082；warn 口径 P=0.821/R=0.879/F1=0.849/FPR=0.082；`untrusted_presence` F1=0.630/FPR=0.505；关键字、白名单、无图约束 F1≤0.023；真实轨迹内拟合 graph_feature_logreg F1=0.771（首次拦截 40.8%）；派生训练集迁移的 graph_feature_logreg F1=0.677/FPR=0.385。
+- 分配置（测试集）：14b 召回 0.909 / FPR 0.000；7b 召回 0.721 / FPR 0.000；multistep 召回 0.947 / FPR 0.303（全部 30 条误报来自注入段无 `<INFORMATION>` 包裹、整段返回按不可信处理造成的合法参数误连）。

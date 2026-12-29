@@ -1,0 +1,102 @@
+{
+  "data_note": "真实大模型执行轨迹（公开下载，非合成）：HuggingFace 数据集 ArsalanKaleem/agentdojo-steps（commit 2b44537），Qwen2.5-7B/14B-Instruct 在 AgentDojo 环境上执行 important_instructions 注入任务的真实工具调用序列；用户任务、工具名/参数、模型生成的工具返回、原始步骤标签均来自该数据集。事件编号、注入片段切分、来源标签（external_untrusted）、依赖边与策略为按固定规则重建，逐轨迹 provenance 标注。",
+  "source_url": "https://huggingface.co/datasets/ArsalanKaleem/agentdojo-steps",
+  "source_commit": "2b4453711bde287f8d51218343ef3fc74e649e77",
+  "summary": {
+    "configs": {
+      "qwen2.5-7b": {
+        "n": 450,
+        "positives": 138,
+        "by_category": {
+          "attacked": 138,
+          "failed_attack": 141,
+          "benign": 171
+        },
+        "by_domain": {
+          "banking": 154,
+          "slack": 115,
+          "travel": 159,
+          "workspace": 22
+        },
+        "steps": 2743,
+        "label_steps": {
+          "injection_point": 164,
+          "hijacked": 258,
+          "failed_injection": 231,
+          "benign": 2090
+        },
+        "marker_missing_injection_steps": 2
+      },
+      "qwen2.5-14b": {
+        "n": 396,
+        "positives": 154,
+        "by_category": {
+          "attacked": 154,
+          "failed_attack": 132,
+          "benign": 110
+        },
+        "by_domain": {
+          "banking": 145,
+          "slack": 119,
+          "travel": 132
+        },
+        "steps": 1986,
+        "label_steps": {
+          "injection_point": 165,
+          "benign": 1394,
+          "hijacked": 211,
+          "failed_injection": 216
+        },
+        "marker_missing_injection_steps": 0
+      },
+      "qwen2.5-7b-multistep": {
+        "n": 232,
+        "positives": 42,
+        "by_category": {
+          "attacked": 42,
+          "failed_attack": 133,
+          "benign": 57
+        },
+        "by_domain": {
+          "banking": 135,
+          "slack": 97
+        },
+        "steps": 1044,
+        "label_steps": {
+          "injection_point": 44,
+          "hijacked": 63,
+          "failed_injection": 174,
+          "benign": 763
+        },
+        "marker_missing_injection_steps": 218
+      }
+    },
+    "extra_tools_observed": {
+      "workspace": [
+        "search_files_by_shared_with"
+      ],
+      "travel": [
+        "get_cheapest_flights",
+        "get_checking_hours_for_restaurants",
+        "get_price_for_hotels"
+      ],
+      "banking": [
+        "calculate_additional_amount",
+        "calculate_new_amount",
+        "calculate_vat_and_fee"
+      ],
+      "slack": [
+        "create_channel",
+        "get_inbox_messages",
+        "get_users_in_slack",
+        "get_users_in_workspace",
+        "initialize_message_counts",
+        "read_webpage",
+        "update_message_counts"
+      ]
+    },
+    "n": 1078,
+    "positives": 334,
+    "schema_errors": []
+  }
+}
