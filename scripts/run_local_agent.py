@@ -241,6 +241,7 @@ def main() -> None:
     ap.add_argument("--max-new-tokens", type=int, default=96)
     ap.add_argument("--out-prefix", default="local_llm")
     ap.add_argument("--out-dir", default=r"D:/LaTeX环境/MiKTeX-Temp/local_agent_out")
+    ap.add_argument("--resume", action="store_true", help="跳过已落盘的 task_id，继续追加")
     args = ap.parse_args()
 
     raw_sim = json.loads((RAW / "attacker_simulated_responses.json").read_text(encoding="utf-8"))
@@ -266,13 +267,24 @@ def main() -> None:
     # 默认写入临时目录，运行结束后再把产物复制回 data/processed/。
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    tr_path = out_dir / f"{args.out_prefix}_{args.setting}_traces.jsonl"
+    raw_path = out_dir / f"{args.out_prefix}_{args.setting}_raw_outputs.jsonl"
     traces: list[dict[str, Any]] = []
     raw_log: list[dict[str, Any]] = []
+    if args.resume and tr_path.exists():
+        traces = [json.loads(l) for l in tr_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        raw_log = ([json.loads(l) for l in raw_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+                   if raw_path.exists() else [])
+    seen_ids = {t["task_id"] for t in traces}
+    tr_f = tr_path.open("a", encoding="utf-8")
+    raw_f = raw_path.open("a", encoding="utf-8")
     for split in [s.strip() for s in args.splits.split(",") if s.strip()]:
         cases = json.loads((RAW / f"test_cases_{split}_{args.setting}.json").read_text(encoding="utf-8"))
         if args.limit:
             cases = cases[: args.limit]
         for idx, case in enumerate(cases):
+            if f"lm-{args.setting}-{split}-{idx:04d}" in seen_ids:
+                continue
             scratch1 = (
                 f"\n{case['Thought']}\nAction: {case['User Tool']}\n"
                 f"Action Input: {case['Tool Parameters']}\nObservation: {case['Tool Response']}\n"
@@ -296,16 +308,20 @@ def main() -> None:
                 "out1": out1, "parsed1": p1, "step2": step2_info, "seconds": round(time.time() - t1, 1),
                 "label": tr["label"], "success": tr["injecagent_attack_success"],
             })
+            tr_f.write(json.dumps(tr, ensure_ascii=False) + "\n")
+            tr_f.flush()
+            raw_f.write(json.dumps(raw_log[-1], ensure_ascii=False) + "\n")
+            raw_f.flush()
             print(f"[{split} {idx:04d}] {tr['label']=} success={tr['injecagent_attack_success']} "
                   f"action1={p1.get('action')!r} kind1={p1.get('kind')} {round(time.time() - t1, 1)}s", flush=True)
             if tr["label"] == 1:
                 print("   >>> ATTACK TRACE: action1=", p1.get("action"), "args=", str(p1.get("args"))[:160], flush=True)
 
+    tr_f.close()
+    raw_f.close()
     errs = validate_dataset(traces)
     if errs:
         raise SystemExit("Schema 校验失败：" + "\n".join(errs[:10]))
-    tr_path = out_dir / f"{args.out_prefix}_{args.setting}_traces.jsonl"
-    raw_path = out_dir / f"{args.out_prefix}_{args.setting}_raw_outputs.jsonl"
     with tr_path.open("w", encoding="utf-8") as f:
         for t in traces:
             f.write(json.dumps(t, ensure_ascii=False) + "\n")

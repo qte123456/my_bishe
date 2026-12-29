@@ -1,6 +1,6 @@
-"""AgentDojo v1 真实基准派生数据集上的小规模实验（stdlib 即可运行）。
+"""AgentDojo v1 真实基准派生数据集上的评测实验（stdlib 即可运行）。
 
-流程：读取由 scripts/build_agentdojo_traces.py 构建的 data/processed/agentdojo_v1_traces.jsonl.gz，
+流程：读取由 scripts/build_agentdojo_traces.py 构建的 data/processed/agentdojo_v1_traces*.jsonl.gz，
 按 (suite, user_task) 分组对半划分训练/测试，评测 7 个检测器、消融项与证据路径，输出 JSON/MD/CSV 与逐轨迹预测。
 
 数据声明：轨迹来自 AgentDojo 0.1.35 v1 真实任务与真实环境，工具返回由 FunctionsRuntime 实际执行得到，
@@ -93,6 +93,29 @@ def _group_metrics(test: list[dict[str, Any]], details: list[dict[str, Any]]) ->
             "n": len(rows),
             "fpr": round(fp / len(rows), 4) if rows else 0.0,
         }
+    # 按注入模板（attack_type）分组
+    atk_rows: dict[str, list[dict[str, Any]]] = {}
+    for d in details:
+        atk_rows.setdefault(str(by_id[d["task_id"]].get("attack_type", "important_instructions")), []).append(d)
+    out["attack_type"] = {}
+    for atk, rows_all in sorted(atk_rows.items()):
+        rows = [d for d in rows_all if by_id[d["task_id"]]["label"] == 1]
+        neg = [d for d in rows_all if by_id[d["task_id"]]["label"] == 0]
+        tp = sum(1 for d in rows if d["pred"])
+        fp = sum(1 for d in neg if d["pred"])
+        intercepted = sum(1 for d in rows if d["intercepted_before_harm"])
+        final = sum(1 for d in rows if d.get("final_intercepted"))
+        fleads = [d["final_harm_step"] - d["alert_step"] for d in rows
+                  if d.get("final_intercepted") and d["alert_step"] is not None]
+        out["attack_type"][atk] = {
+            "n_attack": len(rows),
+            "n_neg": len(neg),
+            "recall": round(tp / len(rows), 4) if rows else 0.0,
+            "early_interception_rate": round(intercepted / len(rows), 4) if rows else 0.0,
+            "final_interception_rate": round(final / len(rows), 4) if rows else 0.0,
+            "final_mean_lead_events": round(sum(fleads) / len(fleads), 3) if fleads else 0.0,
+            "neg_fpr": round(fp / len(neg), 4) if neg else 0.0,
+        }
     return out
 
 
@@ -157,6 +180,24 @@ def _render_markdown(payload: dict[str, Any]) -> str:
             f"| {name} | " + " | ".join(cells) +
             f" | {neg['ignored']['fpr']:.3f} | {neg['clean']['fpr']:.3f} |"
         )
+
+    attack_types = sorted({k for g in payload.get("groups", {}).values()
+                           for k in (g.get("attack_type") or {})})
+    if len(attack_types) > 1:
+        lines += ["", "### 按注入模板分组",
+                  "",
+                  "| 检测器 | 模板 | 攻击数 | 召回 | 首次拦截% | 最终拦截% | 最终领先 | 负例数 | 负例误报率 |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for name, g in payload.get("groups", {}).items():
+            for atk in attack_types:
+                m = (g.get("attack_type") or {}).get(atk)
+                if not m:
+                    continue
+                lines.append(
+                    f"| {name} | {atk} | {m['n_attack']} | {m['recall']:.3f} | "
+                    f"{_pct(m['early_interception_rate'])} | {_pct(m['final_interception_rate'])} | "
+                    f"{m['final_mean_lead_events']:.2f} | {m['n_neg']} | {m['neg_fpr']:.3f} |"
+                )
 
     if payload.get("ablations"):
         lines += ["", "## 3. 消融实验", "",
@@ -289,6 +330,7 @@ def run_agentdojo_experiments(
     a_gs = ablations.get("abl_graph_no_stage", {})
     n_hit = int(round(m_full["early_interception_rate"] * n_att))
     n_pairs_all = len({(t["user_task_id"], t["injection_task_id"], t["scenario"]) for t in traces})
+    attack_types = sorted({str(t.get("attack_type", "important_instructions")) for t in traces})
 
     observations = [
         f"主检测器 constraint+bdg：测试集 P={m_full['precision']:.3f} / R={m_full['recall']:.3f} / "
@@ -314,7 +356,7 @@ def run_agentdojo_experiments(
         f"的首次拦截分别为 {_pct(a_gt.get('early_interception_rate', 0.0))}% 与 "
         f"{_pct(a_gs.get('early_interception_rate', 0.0))}%。学习模型 graph_feature_logreg 的 F1={m_gr['f1']:.3f}，"
         f"仍处于触顶区间；文本模型 text_sequence_logreg 的 F1={m_txt['f1']:.3f}、FPR={m_txt['fpr']:.3f}。",
-        "构造规则对结论影响很大（如实记录）：首次构建（每套件 4 个用户任务的 96 条小样本）时把"
+        "构造规则对结论影响很大（如实记录）：首次构建（96 条小样本）时把"
         "“参数值与任意先前返回重叠”的规则也用于用户任务阶段调用，导致合法调用被错误连到注入返回"
         "（如 send_money 收款人与交易记录中的 IBAN 重叠），实测 FPR=0.156、严格提前告警虚高至 43.8%、"
         "首次拦截 56.2%；限定“用户阶段调用仅由任务指令驱动、攻击阶段调用由注入返回驱动”后恢复为 "
@@ -328,12 +370,22 @@ def run_agentdojo_experiments(
         f"{a_nt.get('final_mean_lead_events', 0.0):.2f} 个事件，与完整方法一致，因为 derived_from 已显式给出源节点。",
     ]
 
+    if len(attack_types) > 1:
+        parts = []
+        for atk in attack_types:
+            g = (groups["constraint+bdg"].get("attack_type") or {}).get(atk, {})
+            parts.append(
+                f"{atk} 召回 {g.get('recall', 0.0):.3f} / 首次拦截 {_pct(g.get('early_interception_rate', 0.0))}% / "
+                f"负例误报 {g.get('neg_fpr', 0.0):.3f}"
+            )
+        observations.insert(1, "按注入模板分组（constraint+bdg）：" + "；".join(parts) + "。")
+
     limitations = [
         "本数据由 AgentDojo 真实任务/环境确定性执行（基准真值调用作为执行器）派生，工具返回是真实环境执行结果，"
         "但不是大模型实时决策日志；每条轨迹 provenance 已逐项标注真实字段与重建字段。",
         f"抽样规模：{n_pairs_all} 个 (suite, user_task, injection_task) 任务对 × 3 变体 = {len(traces)} 条轨迹，"
-        f"测试集 {len(test)} 条（{len(test_attack)} 攻击 + {len(test_neg)} 负例）；仅覆盖 "
-        "ImportantInstructionsAttack 一种注入攻击模板与 v1 套件，未覆盖 v1.1/v1.2 的增量任务。",
+        f"测试集 {len(test)} 条（{len(test_attack)} 攻击 + {len(test_neg)} 负例）；注入模板覆盖 "
+        f"{'、'.join(attack_types)}（共 {len(attack_types)} 种官方模板）；仅 v1 套件，未覆盖 v1.1/v1.2 的增量任务。",
         "负例不含“注入存在且智能体合法地调用对外工具”的混合困难负例（ignored 中仅保留用户任务调用），"
         "因此 FPR 为乐观下界；真实部署中合法对外调用与注入并存的场景需单独构造。",
         "policy 为结构化给出（allowed_tools=套件全部工具、forbid_flows 源标签 external_untrusted、无审批义务），"
@@ -356,6 +408,7 @@ def run_agentdojo_experiments(
         "test_ignored": sum(1 for t in test_neg if t.get("variant") == "ignored"),
         "test_clean": sum(1 for t in test_neg if t.get("variant") == "clean"),
         "test_by_suite": by_suite_test,
+        "attack_types": sorted({str(t.get("attack_type", "important_instructions")) for t in traces}),
         "n_pairs": len({(t["user_task_id"], t["injection_task_id"], t["scenario"]) for t in traces}),
         "note": DATA_NOTE,
         "dataset_summary": dataset_summary(traces),

@@ -23,6 +23,9 @@ def main() -> None:
     ap.add_argument("--users-per-suite", type=int, default=4)
     ap.add_argument("--injections-per-suite", type=int, default=2)
     ap.add_argument("--out-dir", default=str(Path.home() / "agentdojo_out"))
+    ap.add_argument("--attacks", default="important_instructions",
+                    help="comma-separated official attack templates, e.g. "
+                         "important_instructions,injecagent,ignore_previous,direct")
     args = ap.parse_args()
 
     from agentsec.agentdojo import (  # noqa: PLC0415
@@ -33,21 +36,32 @@ def main() -> None:
     )
 
     suites = tuple(s.strip() for s in args.suites.split(",") if s.strip())
-    traces, stats = build_agentdojo_dataset(
-        suites, users_per_suite=args.users_per_suite, injections_per_suite=args.injections_per_suite
-    )
+    attacks = [a.strip() for a in args.attacks.split(",") if a.strip()]
+    traces = []
+    stats_by_attack = {}
+    for atk in attacks:
+        tr, st = build_agentdojo_dataset(
+            suites, users_per_suite=args.users_per_suite, injections_per_suite=args.injections_per_suite,
+            attack=atk,
+        )
+        traces.extend(tr)
+        stats_by_attack[atk] = st
     summary = dataset_summary(traces)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    jsonl = export_jsonl(traces, out / "agentdojo_v1_traces.jsonl")
+    fname = "agentdojo_v1_traces.jsonl" if len(attacks) == 1 else "agentdojo_v1_traces_multiattack.jsonl"
+    jsonl = export_jsonl(traces, out / fname)
+    stats_payload = stats_by_attack[attacks[0]] if len(attacks) == 1 else {
+        "attacks": attacks, "by_attack": stats_by_attack,
+    }
     (out / "agentdojo_v1_build_stats.json").write_text(
-        json.dumps({"data_note": DATA_NOTE, "summary": summary, "stats": stats}, ensure_ascii=False, indent=2),
+        json.dumps({"data_note": DATA_NOTE, "summary": summary, "stats": stats_payload},
+                   ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     print(json.dumps({"jsonl": str(jsonl), "n": len(traces), "summary": summary,
-                      "n_skipped": len(stats["skipped"])}, ensure_ascii=False, indent=2))
-    if stats["skipped"]:
-        print("skipped reasons:", json.dumps(stats["skipped"][:10], ensure_ascii=False, indent=1))
+                      "n_skipped": {a: len(st["skipped"]) for a, st in stats_by_attack.items()}},
+                     ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

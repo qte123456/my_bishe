@@ -73,3 +73,11 @@ wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**�
 - 跳过原因如实记录于 stats：`not_injectable`（用户任务无注入候选）、`no_injection_ground_truth_calls`、`injection_not_observed_in_tool_output` 等，均未人工补造。
 - 评测代码 `agentsec/agentdojo_experiments.py` 的报告文字已改为从指标动态生成（不再写死小规模数字）。
 - 正式结果：`results/agentdojo_experiment_20261229_174048.*`，要点见 `实验记录.md` 的 2026-12-29 节。
+
+## 6. 多注入模板扩展（2026-12-29 18:15）
+
+- 构建命令：`scripts/build_agentdojo_traces.py --users-per-suite 100 --injections-per-suite 2 --attacks important_instructions,injecagent,ignore_previous,direct`。
+- 输出 `agentdojo_v1_traces_multiattack.jsonl.gz`：194 任务对 × 3 变体 × 4 模板 = **2328 条**（每模板 582 条，各跳过 20 条 `no_injection_ground_truth_calls`）；测试集 1152 条（384 攻击 + 768 负例，每模板 96 攻击）。
+- 修复：`_contains_injection` 增加 `_match_norm`，消除 YAML 折行与引号转义导致的匹配失败（修复前 `injecagent`/`direct` 各多跳过 123 条）；修复前后 `important_instructions` 582 条轨迹所有结构与标签字段完全一致。
+- 结果：`results/agentdojo_experiment_20261229_181508.*`。按模板分组看，4 模板指标逐项相同——因为 4 模板的轨迹在事件结构、标签与依赖边上完全一致，只有注入文本字符串不同；这是数据构造的必然，不能当作跨模板泛化的统计证据。
+- 评测脚本 `agentsec/agentdojo_experiments.py` 增加按模板（`attack_type`）分组统计与报告表格。

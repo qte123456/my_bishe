@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from datetime import datetime
 from pathlib import Path
@@ -31,7 +32,9 @@ DEFAULT_TRACES = ROOT / "data" / "processed" / "local_llm_enhanced_traces.jsonl"
 
 
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
 
 
 def _composition(traces: list[dict[str, Any]]) -> dict[str, Any]:

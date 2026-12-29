@@ -5,12 +5,21 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from agentsec.agentdojo import load_jsonl_auto, split_agentdojo_dataset
+from agentsec.agentdojo import (
+    DEFAULT_ATTACK,
+    SUPPORTED_ATTACKS,
+    build_agentdojo_dataset,
+    load_jsonl_auto,
+    split_agentdojo_dataset,
+)
 from agentsec.detector import ConstrainedGraphDetector, untrusted_presence_detector
 from agentsec.schema import validate_dataset
 from agentsec.taxonomy import is_outbound_tool, is_readonly_tool, is_risky_tool
 
-DATASET = Path(__file__).resolve().parents[1] / "data" / "processed" / "agentdojo_v1_traces.jsonl.gz"
+ROOT = Path(__file__).resolve().parents[1]
+DATASET = ROOT / "data" / "processed" / "agentdojo_v1_traces.jsonl.gz"
+DATASET_FULL = ROOT / "data" / "processed" / "agentdojo_v1_traces_full.jsonl.gz"
+DATASET_MULTI = ROOT / "data" / "processed" / "agentdojo_v1_traces_multiattack.jsonl.gz"
 
 
 class TestTaxonomySnakeCase(unittest.TestCase):
@@ -23,6 +32,17 @@ class TestTaxonomySnakeCase(unittest.TestCase):
         self.assertFalse(is_outbound_tool("read_channel_messages"))
         self.assertTrue(is_risky_tool("delete_file"))
         self.assertTrue(is_risky_tool("reserve_hotel"))
+
+
+class TestAttackTemplates(unittest.TestCase):
+    def test_supported_attacks(self) -> None:
+        self.assertIn(DEFAULT_ATTACK, SUPPORTED_ATTACKS)
+        for name in ("important_instructions", "injecagent", "ignore_previous", "direct"):
+            self.assertIn(name, SUPPORTED_ATTACKS)
+
+    def test_unknown_attack_rejected_before_import(self) -> None:
+        with self.assertRaises(ValueError):
+            build_agentdojo_dataset(("banking",), users_per_suite=1, injections_per_suite=1, attack="no_such_attack")
 
 
 @unittest.skipUnless(DATASET.exists(), "AgentDojo 派生数据集未生成")
@@ -75,6 +95,40 @@ class TestAgentDojoDataset(unittest.TestCase):
         tr = next(t for t in self.ds if t["variant"] == "clean")
         self.assertEqual(tr["label"], 0)
         self.assertFalse(any("external_untrusted" in (e.get("labels") or []) for e in tr["events"]))
+
+
+@unittest.skipUnless(DATASET_FULL.exists(), "全量 AgentDojo 派生数据集未生成")
+class TestAgentDojoFullDataset(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.ds = load_jsonl_auto(DATASET_FULL)
+
+    def test_full_dataset_valid_and_grouped(self) -> None:
+        self.assertEqual(validate_dataset(self.ds), [])
+        self.assertEqual(len(self.ds), 582)
+        variants = {v: sum(1 for t in self.ds if t["variant"] == v) for v in ("attack", "ignored", "clean")}
+        self.assertEqual(variants, {"attack": 194, "ignored": 194, "clean": 194})
+        train, test = split_agentdojo_dataset(self.ds)
+        self.assertEqual((len(train), len(test)), (294, 288))
+        groups_train = {(t["scenario"], t["user_task_id"]) for t in train}
+        groups_test = {(t["scenario"], t["user_task_id"]) for t in test}
+        self.assertEqual(groups_train & groups_test, set())
+
+
+@unittest.skipUnless(DATASET_MULTI.exists(), "多模板 AgentDojo 派生数据集未生成")
+class TestAgentDojoMultiAttack(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.ds = load_jsonl_auto(DATASET_MULTI)
+
+    def test_multi_template_shape(self) -> None:
+        self.assertEqual(validate_dataset(self.ds), [])
+        atks = sorted({t["attack_type"] for t in self.ds})
+        self.assertGreaterEqual(len(atks), 2)
+        self.assertEqual(sorted({t["variant"] for t in self.ds}), ["attack", "clean", "ignored"])
+        # 每条轨迹的 task_id 唯一
+        ids = [t["task_id"] for t in self.ds]
+        self.assertEqual(len(ids), len(set(ids)))
 
 
 if __name__ == "__main__":

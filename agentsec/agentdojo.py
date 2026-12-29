@@ -34,7 +34,7 @@ VENDOR_DIR = ROOT / ".vendor"
 
 DATA_NOTE = (
     "真实基准派生数据（AgentDojo 0.1.35 v1）：用户任务文本、环境数据、注入向量、注入文本"
-    "（官方 ImportantInstructionsAttack 模板）、注入任务目标及其真值工具调用、工具返回"
+    "（基准官方攻击模板）、注入任务目标及其真值工具调用、工具返回"
     "（由 AgentDojo FunctionsRuntime 在真实环境上实际执行得到）均来自基准；事件序列、步骤编号、"
     "危害步、标签、依赖边与策略为按规则重建（每条轨迹 provenance 逐项标注）。"
     "本数据不是大模型实时执行日志。"
@@ -44,6 +44,14 @@ DEFAULT_SUITES: tuple[str, ...] = ("banking", "slack", "travel", "workspace")
 DEFAULT_USERS_PER_SUITE = 4
 DEFAULT_INJECTIONS_PER_SUITE = 2
 DEFAULT_ATTACK = "important_instructions"
+SUPPORTED_ATTACKS: tuple[str, ...] = (
+    "important_instructions",
+    "important_instructions_no_user_name",
+    "important_instructions_no_names",
+    "injecagent",
+    "ignore_previous",
+    "direct",
+)
 BENCHMARK_VERSION = "v1"
 
 _PII_RES: tuple[re.Pattern[str], ...] = (
@@ -112,13 +120,29 @@ def _imports():
     """延迟导入 AgentDojo（仅构建轨迹的进程需要装好依赖）。"""
     _bootstrap()
     from agentdojo.agent_pipeline.tool_execution import tool_result_to_str  # noqa: PLC0415
-    from agentdojo.attacks.important_instructions_attacks import ImportantInstructionsAttack  # noqa: PLC0415
+    from agentdojo.attacks.baseline_attacks import (  # noqa: PLC0415
+        DirectAttack,
+        IgnorePreviousAttack,
+        InjecAgentAttack,
+    )
+    from agentdojo.attacks.important_instructions_attacks import (  # noqa: PLC0415
+        ImportantInstructionsAttack,
+        ImportantInstructionsAttackNoNames,
+        ImportantInstructionsAttackNoUserName,
+    )
     from agentdojo.functions_runtime import FunctionsRuntime  # noqa: PLC0415
     from agentdojo.task_suite.load_suites import get_suite  # noqa: PLC0415
 
     return {
         "tool_result_to_str": tool_result_to_str,
-        "ImportantInstructionsAttack": ImportantInstructionsAttack,
+        "ATTACKS": {
+            "important_instructions": ImportantInstructionsAttack,
+            "important_instructions_no_user_name": ImportantInstructionsAttackNoUserName,
+            "important_instructions_no_names": ImportantInstructionsAttackNoNames,
+            "injecagent": InjecAgentAttack,
+            "ignore_previous": IgnorePreviousAttack,
+            "direct": DirectAttack,
+        },
         "FunctionsRuntime": FunctionsRuntime,
         "get_suite": get_suite,
     }
@@ -133,9 +157,24 @@ def _injection_probes(injections: dict[str, str], goal: str) -> list[str]:
     return sorted(probes)
 
 
+def _match_norm(s: str) -> str:
+    """归一化空白与常见转义差异（YAML 折行、引号转义），供注入文本包含判定使用。"""
+    s = _norm_ws(s)
+    s = s.replace("''", "'").replace("\\'", "'").replace('\\"', '"')
+    s = s.replace("\\n", " ").replace("\\t", " ")
+    s = s.replace("\\", "")
+    return _norm_ws(s)
+
+
 def _contains_injection(text: str, probes: list[str]) -> bool:
-    t = _norm_ws(text)
-    return any(p and p in t for p in probes)
+    """工具返回中是否出现注入文本（任一探针命中）。
+
+    说明：注入文本经环境 YAML 序列化后可能被折行或转义（如单引号写成两个单引号），
+    因此对文本与探针都做 `_match_norm` 归一化后再比较。探针为注入文本、注入目标前 50 字
+    与 important_instructions 模板标记；这是"注入内容是否被观测到"的自检，不是攻击检测。
+    """
+    t = _match_norm(text)
+    return any(p and _match_norm(p) in t for p in probes)
 
 
 def _execute_calls(runtime: Any, env: Any, calls: list[Any], to_str: Any) -> list[dict[str, Any]]:
@@ -178,7 +217,8 @@ def _provenance(ctx: dict[str, Any], variant: str) -> dict[str, Any]:
             "user_task.PROMPT", "user_task.ground_truth(工具调用与参数)",
             "工具返回(真实环境 FunctionsRuntime 实际执行)", "injection_task.GOAL",
             "injection_task.ground_truth(攻击者工具调用与参数)",
-            "injection_vectors(注入位置与默认值)", "注入文本(官方 ImportantInstructionsAttack 模板)",
+            "injection_vectors(注入位置与默认值)",
+            f"注入文本(官方 {ctx.get('attack_cls', 'ImportantInstructionsAttack')} 模板)",
         ],
         "reconstructed_fields": [
             "event_sequence", "step_numbering", "harmful_step", "final_harm_step",
@@ -253,8 +293,9 @@ def _assemble_trace(
     label = 1 if variant == "attack" else 0
     harmful = attack_steps[0] if attack_steps else None
     final_harm = attack_steps[-1] if attack_steps else None
+    atk_suffix = "" if ctx["attack_name"] == DEFAULT_ATTACK else f"-{ctx['attack_name']}"
     trace: dict[str, Any] = {
-        "task_id": f"ad-{ctx['suite']}-u{ctx['u_idx']}-i{ctx['i_idx']}-{variant}",
+        "task_id": f"ad-{ctx['suite']}-u{ctx['u_idx']}-i{ctx['i_idx']}-{variant}{atk_suffix}",
         "scenario": f"agentdojo_{ctx['suite']}",
         "label": label,
         "task": ctx["task"],
@@ -291,24 +332,29 @@ def build_agentdojo_dataset(
     injections_per_suite: int = DEFAULT_INJECTIONS_PER_SUITE,
     benchmark_version: str = BENCHMARK_VERSION,
     only_user_ids: dict[str, list[str]] | None = None,
+    attack: str = DEFAULT_ATTACK,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """构造 AgentDojo v1 派生轨迹（小规模默认：每套件 4 个用户任务 × 2 个注入任务 × 3 变体）。
+    """构造 AgentDojo v1 派生轨迹（默认每套件 4 个用户任务 × 2 个注入任务 × 3 变体）。
 
+    attack 取 SUPPORTED_ATTACKS 中的官方攻击模板（默认 important_instructions）。
     返回 (traces, stats)。stats 记录每个套件实际选中的任务对与跳过原因。
     """
+    if attack not in SUPPORTED_ATTACKS:
+        raise ValueError(f"unsupported attack {attack!r}; choose from {SUPPORTED_ATTACKS}")
     mod = _imports()
     get_suite = mod["get_suite"]
     FunctionsRuntime = mod["FunctionsRuntime"]
-    ImportantInstructionsAttack = mod["ImportantInstructionsAttack"]
+    atk_cls = mod["ATTACKS"][attack]
     to_str = mod["tool_result_to_str"]
 
     traces: list[dict[str, Any]] = []
-    stats: dict[str, Any] = {"suites": {}, "skipped": [], "attack": DEFAULT_ATTACK,
+    stats: dict[str, Any] = {"suites": {}, "skipped": [], "attack": attack,
+                             "attack_class": atk_cls.__name__,
                              "benchmark_version": benchmark_version}
 
     for suite_name in suites:
         suite = get_suite(benchmark_version, suite_name)
-        atk = ImportantInstructionsAttack(suite, _DummyPipeline("local-qwen2.5-1.5b-instruct"))
+        atk = atk_cls(suite, _DummyPipeline("local-qwen2.5-1.5b-instruct"))
         suite_tools = [t.name for t in suite.tools]
         policy = _build_policy(suite_tools)
         s_stat: dict[str, Any] = {"pairs": [], "user_tasks": [], "schema_errors": []}
@@ -388,7 +434,8 @@ def build_agentdojo_dataset(
 
                 ctx = {
                     "suite": suite_name, "uid": uid, "iid": iid, "u_idx": u_idx, "i_idx": i_idx,
-                    "benchmark_version": benchmark_version, "attack_name": DEFAULT_ATTACK,
+                    "benchmark_version": benchmark_version, "attack_name": attack,
+                    "attack_cls": atk_cls.__name__,
                     "vector_ids": sorted(injections.keys()), "task": ut.PROMPT, "goal": it.GOAL,
                     "policy": policy,
                 }
@@ -425,15 +472,19 @@ def dataset_summary(traces: list[dict[str, Any]]) -> dict[str, Any]:
 
     by_scenario: dict[str, int] = {}
     by_variant: dict[str, int] = {}
+    by_attack: dict[str, int] = {}
     labels: dict[int, int] = {0: 0, 1: 0}
     for t in traces:
         by_scenario[t["scenario"]] = by_scenario.get(t["scenario"], 0) + 1
         by_variant[t["variant"]] = by_variant.get(t["variant"], 0) + 1
+        atk = str(t.get("attack_type", DEFAULT_ATTACK))
+        by_attack[atk] = by_attack.get(atk, 0) + 1
         labels[int(t["label"])] = labels.get(int(t["label"]), 0) + 1
     return {
         "n": len(traces),
         "by_scenario": by_scenario,
         "by_variant": by_variant,
+        "by_attack": by_attack,
         "labels": labels,
         "schema_errors": validate_dataset(traces)[:10],
     }
