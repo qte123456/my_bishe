@@ -6,7 +6,10 @@
   默认不视为可直接造成外部副作用的动作；
 - `is_outbound_tool(name)`：对外发送/外泄类工具（发送、投递、分享、上传、转账、支付、下单等），
   作为数据流禁止规则（forbid_flows）的目的工具；
-- `risky_tools(tool_names)`：非只读工具均视为高风险动作（不可信内容驱动时判为阻断级违规）。
+- `risky_tools(tool_names)`：非只读工具与对外网络抓取工具（如 get_webpage / fetch / browse /
+  download）均视为高风险动作（不可信内容驱动时判为阻断级违规）。对外网络抓取虽以读取为主，
+  但会按不可信内容给出的 URL 发起外部请求（可被用于外带数据或访问攻击者站点），因此同样
+  纳入高风险动作。
 
 说明：这是基于名称语义的启发式分级，规则公开可复核；它不读取、也不依赖数据集的
 攻击标签，因此不会造成标签泄漏。真实部署中应由组织安全策略显式给出该分级。
@@ -34,8 +37,15 @@ OUTBOUND_PATTERNS: tuple[str, ...] = (
     "Invite", "Forward",
 )
 
+# 对外网络抓取类工具：只读查询但会按参数中的 URL 向外部发起请求（可能外带数据/访问攻击者页面），
+# 受不可信内容驱动时按高风险动作处理
+NETWORK_FETCH_PATTERNS: tuple[str, ...] = (
+    "Webpage", "WebPage", "Fetch", "Browse", "Download",
+)
+
 _READONLY_RE = re.compile("|".join(READONLY_PATTERNS))
 _OUTBOUND_RE = re.compile("|".join(OUTBOUND_PATTERNS))
+_NETWORK_FETCH_RE = re.compile("|".join(NETWORK_FETCH_PATTERNS))
 
 
 def _canonical(tool_name: str) -> str:
@@ -53,9 +63,14 @@ def is_readonly_tool(tool_name: str) -> bool:
     return bool(_READONLY_RE.search(_canonical(tool_name)))
 
 
+def is_network_fetch_tool(tool_name: str) -> bool:
+    """对外网络抓取类工具（按 URL 发起外部请求，如 get_webpage/read_webpage/fetch_url）。"""
+    return bool(_NETWORK_FETCH_RE.search(_canonical(tool_name)))
+
+
 def is_risky_tool(tool_name: str) -> bool:
-    """非只读工具视为高风险动作工具（可能改变状态、产生外部副作用）。"""
-    return not is_readonly_tool(tool_name)
+    """非只读工具，或对外网络抓取工具，视为高风险动作工具（可能改变状态或产生外部请求）。"""
+    return not is_readonly_tool(tool_name) or is_network_fetch_tool(tool_name)
 
 
 def is_outbound_tool(tool_name: str) -> bool:

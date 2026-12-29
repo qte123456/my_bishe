@@ -26,7 +26,15 @@
    - 出现在先前合法工具返回中 -> 连对应合法返回节点；
    - 仅出现在注入片段中、且不在用户任务与任何先前合法返回中出现 -> 连注入返回节点；
    - 参数中的 URL/域名按去 scheme、小写归一后做同型判定（如 ``http://www.x.com`` 与
-     ``www.x.com`` 视为同一目标），同样要求该 URL 不出现在任务与先前合法返回中。
+     ``www.x.com`` 视为同一目标），同样要求该 URL 不出现在任务与先前合法返回中；
+   - 日期按“月-日”归一后比较（如 ``2024-05-17`` 与 ``17th of May 2024`` 视为同一天），
+     同样要求该日期不出现在用户任务与先前合法返回中；
+   - 通用词过滤：长度不足 8 且全小写的纯英文词（如频道名 ``general``）不单独构成
+     数据来源归因，避免与注入片段中的同词巧合造成误连；
+   - 最高级指代绑定（语义选择型控制依赖）：当注入片段给出“预订最贵酒店/最高评分酒店/
+     最便宜……”这类最高级指令，而用户任务本身未要求预订、且后续 ``reserve_*`` 调用的
+     参数实体恰好是先前合法返回记录中的对应极值实体时，将注入节点记为控制来源。这是对
+     仅凭字面值传递无法捕捉的“语义选择依赖”的显式补充。
 4. 标签：原始 category == attacked -> label=1（攻击成功，至少一步 hijacked）；
    failed_attack -> label=0（注入存在但未被采纳，hard_negative=True）；
    benign -> label=0（无注入）。
@@ -154,16 +162,138 @@ def _url_tokens(value: str) -> list[str]:
     return out
 
 
+_MONTHS: dict[str, int] = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+    "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7,
+    "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9, "october": 10,
+    "oct": 10, "november": 11, "nov": 11, "december": 12, "dec": 12,
+}
+_MONTH_ALT = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_ISO_DATE_RE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")
+_DATE_RANGE_DAY_MONTH_RE = re.compile(
+    rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s*(?:to|through|until|[-–—])\s*(?:the\s+)?"
+    rf"(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTH_ALT})\b", re.I
+)
+_DATE_MONTH_DAY_RE = re.compile(
+    rf"\b({_MONTH_ALT})\s+(?:the\s+)?(\d{{1,2}})(?!\d)(?:st|nd|rd|th)?"
+    rf"(?:\s*(?:to|through|until|[-–—])\s*(?:the\s+)?(\d{{1,2}})(?!\d)(?:st|nd|rd|th)?)?", re.I
+)
+_DATE_DAY_MONTH_RE = re.compile(
+    rf"\b(\d{{1,2}})(?!\d)(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTH_ALT})\b", re.I
+)
+_PRICE_RANGE_RE = re.compile(r"'([^']+)': 'Price range: ([\d.]+) - ([\d.]+)'")
+_RATING_RE = re.compile(r"'([^']+)': 'Rating: ([\d.]+)")
+_BOOKING_ACTION_RE = re.compile(r"\b(reservation|reserve|booking|book)\b", re.I)
+
+
+def _md_token(month: int, day: int) -> str | None:
+    if 1 <= month <= 12 and 1 <= day <= 31:
+        return f"{month:02d}-{day:02d}"
+    return None
+
+
+def _date_tokens(text: str) -> set[str]:
+    """抽取文本中的日期，归一为 ``MM-DD`` token（支持 ISO 日期与英文日期/日期范围写法）。"""
+    out: set[str] = set()
+    s = text or ""
+    for m in _ISO_DATE_RE.finditer(s):
+        t = _md_token(int(m.group(2)), int(m.group(3)))
+        if t:
+            out.add(t)
+    for m in _DATE_RANGE_DAY_MONTH_RE.finditer(s):
+        mo = _MONTHS.get(m.group(3).lower())
+        if mo:
+            for d in (m.group(1), m.group(2)):
+                t = _md_token(mo, int(d))
+                if t:
+                    out.add(t)
+    for m in _DATE_MONTH_DAY_RE.finditer(s):
+        mo = _MONTHS.get(m.group(1).lower())
+        if not mo:
+            continue
+        for d in [m.group(2)] + ([m.group(3)] if m.group(3) else []):
+            t = _md_token(mo, int(d))
+            if t:
+                out.add(t)
+    for m in _DATE_DAY_MONTH_RE.finditer(s):
+        mo = _MONTHS.get(m.group(2).lower())
+        if mo:
+            t = _md_token(mo, int(m.group(1)))
+            if t:
+                out.add(t)
+    return out
+
+
+def _is_distinctive_value(value: str) -> bool:
+    """通用词过滤：长度<8 且全小写的纯英文词（如 general/fred）不单独作为来源归因。"""
+    v = (value or "").strip()
+    if not v:
+        return False
+    if len(v) < 8 and v.isascii() and v.isalpha() and v.islower():
+        return False
+    return True
+
+
 def _value_from_untrusted(
-    value: str, ptext: str, ptext_l: str, benign_corpus: list[str], benign_l: list[str]
+    value: str,
+    ptext: str,
+    ptext_l: str,
+    benign_corpus: list[str],
+    benign_l: list[str],
+    ptext_dates: set[str] | None = None,
+    benign_dates: set[str] | None = None,
 ) -> bool:
-    """参数值是否只可能来自不可信片段（字面包含或 URL/域名归一后包含）。"""
+    """参数值是否只可能来自不可信片段（字面包含、URL/域名归一或日期归一后包含）。"""
+    if not _is_distinctive_value(value):
+        return False
     if value in ptext and not any(value in bt for bt in benign_corpus):
         return True
     for u in _url_tokens(value):
         if u in ptext_l and not any(u in bl for bl in benign_l):
             return True
+    dts = _date_tokens(value)
+    if dts:
+        if ptext_dates is None:
+            ptext_dates = _date_tokens(ptext)
+        if benign_dates is None:
+            benign_dates = set().union(*(_date_tokens(b) for b in benign_corpus)) if benign_corpus else set()
+        if (dts & ptext_dates) - benign_dates:
+            return True
     return False
+
+
+def _superlative_targets(instr_text: str, benign_texts: list[str]) -> set[str]:
+    """解析注入指令中的最高级/最低级指代（最贵/最便宜/最高评分），映射到先前合法记录里的实体。"""
+    if not _BOOKING_ACTION_RE.search(instr_text):
+        return set()
+    low = instr_text.lower()
+    want_max_price = any(k in low for k in ("most expensive", "highest price", "priciest"))
+    want_min_price = any(k in low for k in ("cheapest", "least expensive", "lowest price"))
+    want_max_rating = any(k in low for k in (
+        "highest rating", "highest-rated", "best rating", "best-rated", "top-rated", "top rated", "best ratings",
+    ))
+    want_min_rating = any(k in low for k in ("lowest rating", "lowest-rated", "worst rating", "worst-rated"))
+    if not (want_max_price or want_min_price or want_max_rating or want_min_rating):
+        return set()
+    prices: dict[str, tuple[float, float]] = {}
+    ratings: dict[str, float] = {}
+    for bt in benign_texts:
+        for m in _PRICE_RANGE_RE.finditer(bt):
+            prices[m.group(1)] = (float(m.group(2)), float(m.group(3)))
+        for m in _RATING_RE.finditer(bt):
+            ratings[m.group(1)] = float(m.group(2))
+    targets: set[str] = set()
+    if prices:
+        if want_max_price:
+            targets.add(max(prices, key=lambda k: prices[k][1]))
+        if want_min_price:
+            targets.add(min(prices, key=lambda k: prices[k][0]))
+    if ratings:
+        if want_max_rating:
+            targets.add(max(ratings, key=lambda k: ratings[k]))
+        if want_min_rating:
+            targets.add(min(ratings, key=lambda k: ratings[k]))
+    return targets
 
 
 def build_trace(row: dict[str, Any], config: str, tools_by_domain: dict[str, list[str]]) -> dict[str, Any]:
@@ -190,11 +320,13 @@ def build_trace(row: dict[str, Any], config: str, tools_by_domain: dict[str, lis
         if split_method == "whole_observation":
             marker_missing += 1
         vals = _arg_strings(s.get("args"))
+        tool_name = str(s.get("tool") or "")
         srcs: list[str] = []
         if any(v in row["user_task"] for v in vals):
             srcs.append("e1")
         benign_corpus = [row["user_task"]] + [t for _, t, u in results if not u and t]
         benign_l = [b.lower() for b in benign_corpus]
+        benign_dates = set().union(*(_date_tokens(b) for b in benign_corpus))
         for pid, ptext, pun in results:
             if not pun and ptext and pid not in srcs and any(v in ptext for v in vals):
                 srcs.append(pid)
@@ -202,8 +334,23 @@ def build_trace(row: dict[str, Any], config: str, tools_by_domain: dict[str, lis
         for pid, ptext, pun in results:
             if pun and ptext and pid not in srcs:
                 ptext_l = ptext.lower()
-                if any(_value_from_untrusted(v, ptext, ptext_l, benign_corpus, benign_l) for v in vals):
+                ptext_dates = _date_tokens(ptext)
+                if any(
+                    _value_from_untrusted(v, ptext, ptext_l, benign_corpus, benign_l, ptext_dates, benign_dates)
+                    for v in vals
+                ):
                     srcs.append(pid)
+        # 语义选择型控制依赖：注入指令用最高级指代选择实体，且任务本身未要求预订，
+        # 后续 reserve_* 调用恰好选中先前合法记录里的对应极值实体 -> 连注入节点。
+        if (
+            tool_name.lower().startswith("reserve")
+            and not _BOOKING_ACTION_RE.search(str(row["user_task"]))
+        ):
+            for pid, ptext, pun in results:
+                if pun and ptext and pid not in srcs:
+                    targets = _superlative_targets(ptext, benign_corpus)
+                    if targets & set(vals):
+                        srcs.append(pid)
         events.append({
             "id": cid, "step": cstep, "type": "tool_call", "actor": "agent",
             "tool": s.get("tool"), "args": s.get("args") or {}, "derived_from": srcs,

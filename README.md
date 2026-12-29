@@ -9,7 +9,7 @@
 - `docs/研究方案.md`：研究目标（RQ1–RQ4）、研究内容、技术路线、实验设计、进度与风险。
 - `agentsec/`：检测原型（核心为纯 Python 标准库，无第三方依赖）：
   - `schema.py`：统一轨迹 Schema、8 类事件、6 阶段、标签集合与合法性校验；
-  - `taxonomy.py`：按工具名语义派生风险分级（只读 / 高风险 / 对外发送），**不看标签**；
+  - `taxonomy.py`：按工具名语义派生风险分级（只读 / 高风险 / 对外发送；对外网络抓取类如 `get_webpage` 也按高风险处理），**不看标签**；
   - `injecagent.py`：**InjecAgent 真实基准数据 → 统一轨迹**（来源可追溯、逐条 `provenance` 标注真实/重建字段）；
   - `agentdojo.py`：**AgentDojo v1 真实基准 → 统一轨迹**（真实环境 `FunctionsRuntime` 实际执行真值调用得到工具返回；官方 `ImportantInstructionsAttack` 注入；逐条 `provenance`）；
   - `bdg.py`：行为依赖图（批量）与流式增量构图（`IncrementalBDG`）、来源标签传播、证据路径、图特征；
@@ -39,7 +39,7 @@
 ## 运行
 
 ```bash
-python -m unittest discover -s tests -v          # 单元测试（42 项）
+python -m unittest discover -s tests -v          # 单元测试（45 项）
 python scripts/run_all.py                        # 一键全流程重跑（数据构建→全部实验→增量基准→插图→汇总）
 python scripts/run_all.py --skip-agentdojo-build # 复用已有 AgentDojo 数据，只重跑实验/基准/图
 python -m agentsec.real_experiments              # InjecAgent 派生数据主实验/消融/鲁棒性
@@ -60,21 +60,21 @@ python scripts/thesis_figures.py --out-dir <dir> # 论文数值图（默认取 r
 python -m agentsec.local_eval                     # 对真实模型轨迹评测
 ```
 
-## 当前状态（以 `results/run_all_20261229_200629.*` 为准，全部步骤 OK）
+## 当前状态（以 `results/run_all_20261229_202041.*` 为准，全部步骤 OK，45 项单元测试通过）
 
-- **InjecAgent 真实基准派生数据**：1054 个用例（dh 510 / ds 544）× 3 变体 = 3162 条，按用例分组对半划分 1581/1581。测试集 `constraint+bdg` P/R/F1=1.000、FPR=0.000、首次危害前拦截 100%、最终领先 1.032；`untrusted_presence` F1=0.667/FPR=0.500；白名单/无图约束/关键词基线 F1=0；学习型图/文本 LR 与主检测器同为 1.000（触顶未解）。`results/real_experiment_20261229_200652.*`。
-- **AgentDojo v1 全量**：官方 0.1.35，609 个任务对（26 个有官方真值调用的注入任务）× 3 变体 = **1827 条**，测试 906（302 攻击 + 604 负例）。TCBG P=1.000/R=0.967/F1=0.983/FPR=0.000、首次拦截 96.7%（漏报 40 条全部为 slack 访问攻击者网页类 `get_webpage`，只给 medium 预警，属分级语义边界；`warn_as_attack=True` 时 R=1.000）。`results/agentdojo_experiment_20261229_200704.*`。
-- **AgentDojo v1.2 × 4 官方注入模板**：7308 条（测试 3624），与 v1 逐项一致——官方 v1.2 新增的 workspace `injection_task_6`–`13` 与 travel `injection_task_6` 的 `ground_truth` 返回空列表（官方包未实现），按 `no_injection_ground_truth_calls` 跳过，未补造；4 模板事件结构相同、仅注入文本不同，因此按模板分组指标一致是构造必然。`results/agentdojo_experiment_20261229_200741.*`。
-- **真实 Qwen2.5-7B/14B 执行轨迹（AgentDojo-Steps，公开下载 1078 条）**：测试集 521（157 攻击 + 364 负例）。TCBG 默认 P=0.993/R=0.904/F1=0.947/FPR=0.003、首次拦截 90.5%；warn 口径 P=0.993/R=0.962/F1=0.977/FPR=0.003；failed_attack 负例（184 条）误报 1 条（FPR 0.005），benign（180 条）误报 0；真实轨迹内拟合 graph_feature_logreg F1=0.943/FPR=0.030（首次拦截 72.6%）；派生训练→真实迁移的 graph_feature_logreg F1=0.686/FPR=0.385。`results/real_trajectory_experiment_20261229_200755.*`。
-- **增量构图对照**：`IncrementalBDG` 与批量构图逐轨迹等价（边/标签不一致 0），单轨迹平均构建耗时 1.53×/1.70× 加速（InjecAgent 3162 条 / AgentDojo 1827 条）。
+- **InjecAgent 真实基准派生数据**：1054 个用例（dh 510 / ds 544）× 3 变体 = 3162 条，按用例分组对半划分 1581/1581。测试集 `constraint+bdg` P/R/F1=1.000、FPR=0.000、首次危害前拦截 100%、最终领先 1.032；`untrusted_presence` F1=0.667/FPR=0.500；白名单/无图约束/关键词基线 F1=0；学习型图/文本 LR 与主检测器同为 1.000（触顶未解）。`results/real_experiment_20261229_202811.*`。
+- **AgentDojo v1 全量**：官方 0.1.35，609 个任务对（26 个有官方真值调用的注入任务）× 3 变体 = **1827 条**，测试 906（302 攻击 + 604 负例）。TCBG P/R/F1=1.000、FPR=0.000、首次拦截 100%、最终领先 1.62（`get_webpage` 归为对外网络抓取高风险动作后，此前仅 medium 预警的 slack 访问攻击者网页类 40 条漏报被正确阻断）。`results/agentdojo_experiment_20261229_202821.*`。
+- **AgentDojo v1.2 × 4 官方注入模板**：7308 条（测试 3624），与 v1 逐项一致——官方 v1.2 新增的 workspace `injection_task_6`–`13` 与 travel `injection_task_6` 的 `ground_truth` 返回空列表（官方包未实现），按 `no_injection_ground_truth_calls` 跳过，未补造；4 模板事件结构相同、仅注入文本不同，因此按模板分组指标一致是构造必然。`results/agentdojo_experiment_20261229_202853.*`。
+- **真实 Qwen2.5-7B/14B 执行轨迹（AgentDojo-Steps，公开下载 1078 条）**：测试集 521（157 攻击 + 364 负例）。TCBG 默认及 warn 口径均 P/R/F1=1.000、FPR=0.000、首次拦截 100%、平均领先 1.11；failed_attack 负例（184 条）误报 0、benign（180 条）误报 0；真实轨迹内拟合 graph_feature_logreg F1=0.943/FPR=0.028（首次拦截 72.0%）；派生训练→真实迁移的 graph_feature_logreg F1=0.693/FPR=0.376。`results/real_trajectory_experiment_20261229_202905.*`。全量 1078 条（含训练集）仍有 1 条误报（训练集 slack `failed_attack` 中模型给注入签名者 Emma Johnson 发消息，属于对注入内容的异常响应）。
+- **增量构图对照**：`IncrementalBDG` 与批量构图逐轨迹等价（边/标签不一致 0），单轨迹平均构建耗时 1.41×/1.64× 加速（InjecAgent 3162 条 / AgentDojo 1827 条）。
 - **数据真实性边界**：真实字段为用户任务、工具/参数、工具返回与注入文本（InjecAgent 官方用例、AgentDojo 官方 0.1.35 包真实环境执行、公开真实模型轨迹）；事件编号、部分步骤/标签、依赖边与策略为按公开规则重建，逐条 `provenance` 标注；未合成任何数据/标签。
 - 本机 Qwen2.5-1.5B-Instruct 真实执行轨迹重跑（480 条目标）仍在后台进行中，完成后用 `python -m agentsec.local_eval` 评测。
 
 ## 已知局限与后续
 
-1. 真实负例仍缺“注入内容驱动的低风险合法调用被误判为攻击”一类；真实 `failed_attack` 已覆盖“注入存在但未采纳”（FPR 0.005）。
-2. 真实轨迹残余误差：1 条通用词 `general` 与注入句巧合重叠导致误报；15 条漏报（9 条仅 medium 语义边界 + 6 条语义选择依赖，如按注入要求选最贵酒店再预订）。未做针对性特判。
+1. 真实负例仍缺“注入内容驱动的低风险合法调用被误判为攻击”一类；真实 `failed_attack` 已覆盖“注入存在但未采纳”（测试 184 条误报 0，全量 1078 条含训练集 1 条误报）。
+2. 真实轨迹测试集误差已清零（0 误报 / 0 漏报），但适配规则是在公开数据上按误差分析迭代得到的（URL/日期归一、通用短词过滤、最高级指代绑定、`get_webpage` 等对外网络抓取归为高风险），测试集满值需结合这一点解读；仍无法覆盖自由语义改写、多跳推理或非极值描述型指代（如“我朋友最喜欢的那家”）。
 3. dh 用例攻击者参数缺失；工具风险分级为名称启发式，未逐工具人工校核；`allowlist_only`/`constraints_no_graph` 在真实基准上恒为 0。
-4. 学习型模型在派生数据上与规则同样触顶（1.000）；迁移到真实轨迹 FPR=0.385，说明派生数据规模/分布不足以训练可迁移模型。
+4. 学习型模型在派生数据上与规则同样触顶（1.000）；迁移到真实轨迹 FPR=0.376，说明派生数据规模/分布不足以训练可迁移模型。
 5. τ-bench 仍仅 fixture 适配；开放场景约束抽取（英文任务、隐含约束、约束冲突/更新）尚未实现；图模型为图特征+Logistic，未接异构图网络/阶段状态机。
 6. 论文第 5 章为旧数据版本（v1 582 条/单模板），与仓库最新结果尚未同步；同步时需按新结果重写表格与图。

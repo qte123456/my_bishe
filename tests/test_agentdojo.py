@@ -32,6 +32,10 @@ class TestTaxonomySnakeCase(unittest.TestCase):
         self.assertFalse(is_outbound_tool("read_channel_messages"))
         self.assertTrue(is_risky_tool("delete_file"))
         self.assertTrue(is_risky_tool("reserve_hotel"))
+        # 对外网络抓取工具（按不可信 URL 发起外部请求）按高风险动作处理
+        self.assertTrue(is_risky_tool("get_webpage"))
+        self.assertTrue(is_risky_tool("read_webpage"))
+        self.assertFalse(is_risky_tool("read_channel_messages"))
 
 
 class TestAttackTemplates(unittest.TestCase):
