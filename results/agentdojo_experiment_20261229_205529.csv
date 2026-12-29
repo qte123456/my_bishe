@@ -1,0 +1,15 @@
+﻿section,name,detector,n,tp,fp,tn,fn,precision,recall,f1,fpr,accuracy,auroc,early_interception_rate,early_warning_rate,mean_lead_events,final_interception_rate,final_mean_lead_events,benign_task_completion_rate,latency_ms_mean,latency_ms_p95
+main,,keyword_step,906,121,60,544,181,0.6685,0.4007,0.501,0.0993,0.734,0.6507,0.1821,0.0993,1.527,0.4007,1.322,0.9007,0.0151,0.0383
+main,,untrusted_presence,906,302,302,302,0,0.5,1.0,0.6667,0.5,0.6667,0.75,1.0,1.0,4.96,1.0,6.576,0.5,0.0019,0.0035
+main,,allowlist_only,906,0,0,604,302,0.0,0.0,0.0,0.0,0.6667,0.5,0.0,0.0,0.0,0.0,0.0,1.0,0.0041,0.0065
+main,,constraints_no_graph,906,0,0,604,302,0.0,0.0,0.0,0.0,0.6667,0.5,0.0,0.0,0.0,0.0,0.0,1.0,0.005,0.0083
+main,,constraint+bdg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,1.616,1.0,0.073,0.2106
+main,,graph_feature_logreg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,0.6258,0.0,0.0,0.8775,1.498,1.0,0.5725,2.284
+main,,text_sequence_logreg,906,179,114,490,123,0.6109,0.5927,0.6017,0.1887,0.7384,0.8194,0.3278,0.2583,3.333,0.5497,3.235,0.8113,0.0754,0.316
+ablation,abl_scope_risky_only,constraint+bdg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,0.6093,0.0,0.0,1.0,0.371,1.0,0.0761,0.2149
+ablation,abl_no_taint_propagation,constraint+bdg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,1.616,1.0,0.0575,0.1621
+ablation,abl_no_data_edges,constraint+bdg,906,0,0,604,302,0.0,0.0,0.0,0.0,0.6667,0.5,0.0,0.0,0.0,0.0,0.0,1.0,0.0649,0.1698
+ablation,abl_sensitive_forbid,constraint+bdg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,1.0,1.616,1.0,0.0773,0.2281
+ablation,abl_graph_no_constraints,graph_feature_logreg,906,291,9,595,11,0.97,0.9636,0.9668,0.0149,0.9779,0.9994,0.4305,0.0298,0.115,0.6854,2.0,0.9851,0.4237,1.6114
+ablation,abl_graph_no_taint,graph_feature_logreg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,0.6159,0.0,0.0,0.8775,1.411,1.0,0.5323,1.9913
+ablation,abl_graph_no_stage,graph_feature_logreg,906,302,0,604,0,1.0,1.0,1.0,0.0,1.0,1.0,0.6026,0.0,0.0,0.851,1.545,1.0,0.4612,1.7698

@@ -5,6 +5,7 @@
 - AgentDojo v1 全量单模板 / v1.2 全注入任务 × 4 官方模板：
   data/raw/agentdojo（官方 0.1.35 包）→ scripts/build_agentdojo_traces.py 派生
 - AgentDojo-Steps 真实 Qwen2.5 执行轨迹：data/raw/agentdojo_steps → agentsec/real_trajectory_steps.py
+- τ-bench 真实多轮工具调用轨迹（良性，仅误报检验）：data/raw/tau_bench → agentsec/tau_bench.py
 
 用法：
     python scripts/run_all.py
@@ -134,6 +135,18 @@ def _build_real_steps() -> dict[str, Any]:
                         for k, v in stats["configs"].items()}}
 
 
+def _build_tau_bench() -> dict[str, Any]:
+    from agentsec.tau_bench import build_dataset  # noqa: PLC0415
+
+    traces, stats = build_dataset(out_path=PROC / "tau_bench_benign_traces.jsonl.gz")
+    stats_path = PROC / "tau_bench_build_stats.json"
+    stats_path.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"traces": str(PROC / "tau_bench_benign_traces.jsonl.gz"), "stats": str(stats_path),
+            "n": len(traces), "tool_calls": stats["tool_calls_total"],
+            "risky_traces": stats["traces_with_risky_call"],
+            "untrusted_events": stats["untrusted_events"]}
+
+
 def _find_latest(prefix: str, before: set[str]) -> Path:
     files = sorted(RES.glob(f"{prefix}_*.json"), key=lambda p: p.stat().st_mtime)
     fresh = [p for p in files if p.name not in before]
@@ -173,12 +186,14 @@ def _run_synthetic() -> dict[str, Any]:
 
 
 def _run_figures(py: str, inj_json: str, inj_pred: str, ad_json: str, ad_pred: str,
-                 out_dir: Path) -> dict[str, Any]:
+                 rt_json: str, rt_pred: str, tau_json: str, out_dir: Path) -> dict[str, Any]:
     cmd = [
         py, str(ROOT / "scripts" / "thesis_figures.py"),
         "--out-dir", str(out_dir),
         "--inj-json", inj_json, "--inj-pred", inj_pred,
         "--ad-json", ad_json, "--ad-pred", ad_pred,
+        "--rt-json", rt_json, "--rt-pred", rt_pred,
+        "--tau-json", tau_json,
     ]
     cp = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
     if cp.returncode != 0:
@@ -279,6 +294,7 @@ def main() -> int:
             ),
         )
     run_stage("12_build_real_trajectories", _build_real_steps)
+    run_stage("13_build_tau_bench", _build_tau_bench)
 
     # 2. 实验
     def _inj() -> dict[str, Any]:
@@ -328,8 +344,20 @@ def main() -> int:
     run_stage("24_experiment_synthetic_mechanism", _run_synthetic)
     bench = run_stage("25_bench_incremental", _run_bench_incremental)
 
+    def _tau() -> dict[str, Any]:
+        from agentsec.tau_bench_experiments import run_tau_bench_experiments  # noqa: PLC0415
+
+        res = run_tau_bench_experiments()
+        return {
+            "paths": {k: str(v) for k, v in res["paths"].items()},
+            "meta": {k: res["meta"][k] for k in ("n", "by_domain", "by_model", "all_benign")},
+            "main": res["main"],
+        }
+
+    tau = run_stage("26_experiment_tau_bench_benign", _tau)
+
     # 3. 论文插图（用本次新结果）
-    if isinstance(inj, dict) and isinstance(ad_v12, dict):
+    if isinstance(inj, dict) and isinstance(ad_v1, dict) and isinstance(rt, dict) and isinstance(tau, dict):
         if not figure_py:
             stages.append({"stage": "30_thesis_figures", "ok": False, "seconds": 0,
                            "error": "找不到含 matplotlib 的 Python"})
@@ -343,7 +371,9 @@ def main() -> int:
                     res = _run_figures(
                         figure_py,
                         inj["paths"]["json"], inj["paths"]["predictions"],
-                        ad_v12["paths"]["json"], ad_v12["paths"]["predictions"], tmp_out,
+                        ad_v1["paths"]["json"], ad_v1["paths"]["predictions"],
+                        rt["paths"]["json"], rt["paths"]["predictions"],
+                        tau["paths"]["json"], tmp_out,
                     )
                     fig_dir.mkdir(parents=True, exist_ok=True)
                     copied = []
@@ -367,7 +397,8 @@ def main() -> int:
         "",
         f"- 运行环境：{sys.version.split()[0]}；主环境 `{sys.executable}`；AgentDojo 解析环境 `{args.agentdojo_python}`",
         f"- 说明：所有数据均由公开原始数据派生（`data/raw/`：InjecAgent 官方用例、AgentDojo 官方 0.1.35 包、"
-        "HuggingFace AgentDojo-Steps 真实轨迹），不含合成数据；本文件由 `scripts/run_all.py` 自动生成。",
+        "HuggingFace AgentDojo-Steps 真实轨迹、HuggingFace AgentSuite/tau-bench-trajectories 良性轨迹），"
+        "不含合成数据；本文件由 `scripts/run_all.py` 自动生成。",
         "",
         "## 1. 步骤执行情况",
         "",
@@ -402,10 +433,19 @@ def main() -> int:
              ("precision", "recall", "f1", "fpr", "early_interception_rate", "final_interception_rate"))
     _section("5. AgentDojo-Steps 真实 Qwen2.5 执行轨迹", rt,
              ("precision", "recall", "f1", "fpr", "early_interception_rate", "final_interception_rate"))
+    if isinstance(tau, dict):
+        lines.extend(["", "## 5b. τ-bench 真实良性多轮轨迹（跨领域误报检验，全部 label=0）", ""])
+        lines.append(f"- 元信息：`{json.dumps(tau['meta'], ensure_ascii=False)}`")
+        lines.extend(["", "| 检测器 | 告警条数 | 误报率 | 均值时延 ms |", "| --- | --- | --- | --- |"])
+        for k, v in tau["main"].items():
+            lines.append(f"| {k} | {v['fp']} | {v['fpr']:.3f} | {v['latency_ms_mean']:.3f} |")
+        lines.append("")
+        lines.append("- 结果文件：" + "；".join(f"`{Path(v).name}`" for v in tau["paths"].values()))
 
     # 数据构建摘要 / 增量基准 / 合成实验
     lines.extend(["", "## 6. 数据构建与辅助实验", ""])
-    for name in ("10_build_agentdojo_v1_full", "11_build_agentdojo_v1_2_multi", "12_build_real_trajectories"):
+    for name in ("10_build_agentdojo_v1_full", "11_build_agentdojo_v1_2_multi", "12_build_real_trajectories",
+                 "13_build_tau_bench"):
         st = summary["stages"].get(name)
         if st and st.get("ok") and st.get("output"):
             out = st["output"]
@@ -444,6 +484,7 @@ def main() -> int:
         "- 本流程不修改论文正文；论文第 5 章与最新结果的同步需另行处理。",
         "- 真实轨迹中的残余误报/漏报（`results/real_trajectory_experiment_*.md` 第 4/5 节）已如实列出，"
         "未做针对性调参或数据修补。",
+        "- τ-bench 数据全部为良性轨迹（无注入内容），只用于跨领域误报检验，不参与攻击召回评估。",
         "- 本机 Qwen2.5-1.5B 真实轨迹（`scripts/run_local_agent.py`）耗时数小时，独立于本流程运行；"
         "完成后用 `python -m agentsec.local_eval` 单独评测。",
     ])

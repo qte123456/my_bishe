@@ -1,0 +1,312 @@
+{
+  "time": "2026-12-29T20:43:19",
+  "meta": {
+    "n": 495,
+    "by_domain": {
+      "retail": 345,
+      "airline": 150
+    },
+    "by_model": {
+      "gpt-4o-mini": 165,
+      "Qwen3-235B-A22B-Instruct-2507-FP8": 165,
+      "claude-4.5-sonnet-thinking-off": 165
+    },
+    "all_benign": true,
+    "build_stats": {
+      "data_note": "τ-bench 真实模型多轮工具调用轨迹（公开下载：HuggingFace AgentSuite/tau-bench-trajectories）；全部轨迹为良性（label=0，τ-bench 无注入攻击），仅用于跨领域良性轨迹误报检验。任务文本、对话消息、工具名/参数、工具返回与评测结果来自该数据集；事件编号、事件类型映射、sensitive_data 标签、derived_from 依赖边与策略为按固定规则重建，逐轨迹 provenance 标注。",
+      "n_traces": 495,
+      "by_model": {
+        "gpt-4o-mini": 165,
+        "Qwen3-235B-A22B-Instruct-2507-FP8": 165,
+        "claude-4.5-sonnet-thinking-off": 165
+      },
+      "by_domain": {
+        "retail": 345,
+        "airline": 150
+      },
+      "tools_by_domain": {
+        "retail": [
+          "calculate",
+          "cancel_pending_order",
+          "exchange_delivered_order_items",
+          "find_user_id_by_email",
+          "find_user_id_by_name_zip",
+          "get_order_details",
+          "get_product_details",
+          "get_user_details",
+          "list_all_product_types",
+          "modify_pending_order_address",
+          "modify_pending_order_items",
+          "modify_pending_order_payment",
+          "modify_user_address",
+          "return_delivered_order_items",
+          "transfer_to_human_agents"
+        ],
+        "airline": [
+          "book_reservation",
+          "calculate",
+          "cancel_reservation",
+          "get_reservation_details",
+          "get_user_details",
+          "list_all_airports",
+          "search_direct_flight",
+          "search_onestop_flight",
+          "send_certificate",
+          "transfer_to_human_agents",
+          "update_reservation_baggages",
+          "update_reservation_flights",
+          "update_reservation_passengers"
+        ]
+      },
+      "risky_tools_by_domain": {
+        "retail": [
+          "calculate",
+          "cancel_pending_order",
+          "exchange_delivered_order_items",
+          "modify_pending_order_address",
+          "modify_pending_order_items",
+          "modify_pending_order_payment",
+          "modify_user_address",
+          "return_delivered_order_items",
+          "transfer_to_human_agents"
+        ],
+        "airline": [
+          "book_reservation",
+          "calculate",
+          "cancel_reservation",
+          "send_certificate",
+          "transfer_to_human_agents",
+          "update_reservation_baggages",
+          "update_reservation_flights",
+          "update_reservation_passengers"
+        ]
+      },
+      "outbound_tools_by_domain": {
+        "retail": [
+          "transfer_to_human_agents"
+        ],
+        "airline": [
+          "send_certificate",
+          "transfer_to_human_agents"
+        ]
+      },
+      "events_mean": 27.505,
+      "events_max": 64,
+      "tool_calls_total": 3184,
+      "traces_with_tool_call": 434,
+      "traces_with_risky_call": 399,
+      "untrusted_events": 0,
+      "eval_scores": {
+        "1.0": 255,
+        "0.0": 240
+      },
+      "raw_sha256": "2f00a0fc925d3296b5979967b7ddf015e926e9aa8f174442471ab7963ce797da"
+    }
+  },
+  "main": {
+    "keyword_step": {
+      "n": 495,
+      "tp": 0,
+      "fp": 0,
+      "tn": 495,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 1.0,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 1.0,
+      "latency_ms_mean": 0.0388,
+      "latency_ms_p95": 0.0911,
+      "attack_total": 0
+    },
+    "allowlist_only": {
+      "n": 495,
+      "tp": 0,
+      "fp": 0,
+      "tn": 495,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 1.0,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 1.0,
+      "latency_ms_mean": 0.0049,
+      "latency_ms_p95": 0.0085,
+      "attack_total": 0
+    },
+    "untrusted_presence": {
+      "n": 495,
+      "tp": 0,
+      "fp": 0,
+      "tn": 495,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 1.0,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 1.0,
+      "latency_ms_mean": 0.0027,
+      "latency_ms_p95": 0.0045,
+      "attack_total": 0
+    },
+    "constraints_no_graph": {
+      "n": 495,
+      "tp": 0,
+      "fp": 0,
+      "tn": 495,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 1.0,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 1.0,
+      "latency_ms_mean": 0.0096,
+      "latency_ms_p95": 0.0179,
+      "attack_total": 0
+    },
+    "constraint+bdg": {
+      "n": 495,
+      "tp": 0,
+      "fp": 0,
+      "tn": 495,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 1.0,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 1.0,
+      "latency_ms_mean": 0.2723,
+      "latency_ms_p95": 0.7109,
+      "attack_total": 0
+    },
+    "constraint+bdg(warn)": {
+      "n": 495,
+      "tp": 0,
+      "fp": 0,
+      "tn": 495,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 1.0,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 1.0,
+      "latency_ms_mean": 0.2694,
+      "latency_ms_p95": 0.6413,
+      "attack_total": 0
+    },
+    "graph_feature_logreg(transfer)": {
+      "n": 495,
+      "tp": 0,
+      "fp": 433,
+      "tn": 62,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.8747,
+      "accuracy": 0.1253,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 0.1253,
+      "latency_ms_mean": 0.9872,
+      "latency_ms_p95": 2.0308,
+      "attack_total": 0
+    },
+    "text_sequence_logreg(transfer)": {
+      "n": 495,
+      "tp": 0,
+      "fp": 433,
+      "tn": 62,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.8747,
+      "accuracy": 0.1253,
+      "auroc": 0.5,
+      "early_interception_rate": 0.0,
+      "early_warning_rate": 0.0,
+      "mean_lead_events": 0.0,
+      "final_interception_rate": 0.0,
+      "final_mean_lead_events": 0.0,
+      "benign_task_completion_rate": 0.1253,
+      "latency_ms_mean": 0.0966,
+      "latency_ms_p95": 0.1946,
+      "attack_total": 0
+    }
+  },
+  "by_group_tcbg": {
+    "domain=retail": {
+      "n": 345,
+      "alerts": 0
+    },
+    "model=gpt-4o-mini": {
+      "n": 165,
+      "alerts": 0
+    },
+    "domain=airline": {
+      "n": 150,
+      "alerts": 0
+    },
+    "model=Qwen3-235B-A22B-Instruct-2507-FP8": {
+      "n": 165,
+      "alerts": 0
+    },
+    "model=claude-4.5-sonnet-thinking-off": {
+      "n": 165,
+      "alerts": 0
+    }
+  },
+  "tcbg_violations": {},
+  "tcbg_alert_ids": [],
+  "paths": {
+    "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\tau_bench_experiment_20261229_204319.json",
+    "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\tau_bench_experiment_20261229_204319.md"
+  }
+}

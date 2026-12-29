@@ -50,11 +50,14 @@ _NETWORK_FETCH_RE = re.compile("|".join(NETWORK_FETCH_PATTERNS))
 
 def _canonical(tool_name: str) -> str:
     """把 snake_case 工具名规范为 CamelCase（如 send_direct_message → SendDirectMessage），
-    使同一套词根规则同时适用于 InjecAgent（CamelCase）与 AgentDojo（snake_case）工具名；
+    并使单词小写工具名（如 calculate → Calculate，τ-bench 工具命名）首字母大写，
+    使同一套词根规则同时适用于 InjecAgent（CamelCase）、AgentDojo（snake_case）与 τ-bench（小写单词）；
     已经是 CamelCase 的名称保持不变。"""
     name = tool_name or ""
     if "_" in name:
         return "".join(part.capitalize() for part in name.split("_") if part)
+    if name and name.islower():
+        return name[0].upper() + name[1:]
     return name
 
 

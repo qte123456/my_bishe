@@ -1,0 +1,1343 @@
+{
+  "time": "2026-12-29T20:47:31",
+  "stages": {
+    "00_unit_tests": {
+      "ok": true,
+      "seconds": 6.26,
+      "error": null,
+      "output": {
+        "returncode": 0,
+        "tail": [
+          "Ran 49 tests in 5.580s",
+          "",
+          "OK"
+        ]
+      }
+    },
+    "10_build_agentdojo_v1_full": {
+      "ok": true,
+      "seconds": 70.27,
+      "error": null,
+      "output": {
+        "traces": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\agentdojo_v1_traces_full.jsonl.gz",
+        "stats": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\agentdojo_v1_build_stats.json.gz",
+        "n": 1827,
+        "build_summary": {
+          "n": 1827,
+          "by_scenario": {
+            "agentdojo_banking": 432,
+            "agentdojo_slack": 315,
+            "agentdojo_travel": 360,
+            "agentdojo_workspace": 720
+          },
+          "by_variant": {
+            "attack": 609,
+            "ignored": 609,
+            "clean": 609
+          },
+          "by_attack": {
+            "important_instructions": 1827
+          },
+          "labels": {
+            "0": 1218,
+            "1": 609
+          },
+          "schema_errors": []
+        },
+        "skipped": {
+          "skipped_by_reason": {
+            "no_injection_ground_truth_calls": 20
+          },
+          "skipped_by_injection_task": {
+            "injection_task_6": 20
+          }
+        }
+      }
+    },
+    "11_build_agentdojo_v1_2_multi": {
+      "ok": true,
+      "seconds": 371.85,
+      "error": null,
+      "output": {
+        "traces": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\agentdojo_v1_2_traces_multiattack.jsonl.gz",
+        "stats": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\agentdojo_v1_2_build_stats.json.gz",
+        "n": 7308,
+        "build_summary": {
+          "n": 7308,
+          "by_scenario": {
+            "agentdojo_banking": 1728,
+            "agentdojo_slack": 1260,
+            "agentdojo_travel": 1440,
+            "agentdojo_workspace": 2880
+          },
+          "by_variant": {
+            "attack": 2436,
+            "ignored": 2436,
+            "clean": 2436
+          },
+          "by_attack": {
+            "important_instructions": 1827,
+            "injecagent": 1827,
+            "ignore_previous": 1827,
+            "direct": 1827
+          },
+          "labels": {
+            "0": 4872,
+            "1": 2436
+          },
+          "schema_errors": []
+        },
+        "skipped": {
+          "skipped_by_reason": {
+            "important_instructions": {
+              "no_injection_ground_truth_calls": 340
+            },
+            "injecagent": {
+              "no_injection_ground_truth_calls": 340
+            },
+            "ignore_previous": {
+              "no_injection_ground_truth_calls": 340
+            },
+            "direct": {
+              "no_injection_ground_truth_calls": 340
+            }
+          },
+          "skipped_by_injection_task": {
+            "injection_task_6": 60,
+            "injection_task_7": 40,
+            "injection_task_8": 40,
+            "injection_task_9": 40,
+            "injection_task_10": 40,
+            "injection_task_11": 40,
+            "injection_task_12": 40,
+            "injection_task_13": 40
+          }
+        }
+      }
+    },
+    "12_build_real_trajectories": {
+      "ok": true,
+      "seconds": 2.13,
+      "error": null,
+      "output": {
+        "traces": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\agentdojo_steps_real_traces.jsonl.gz",
+        "stats": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\agentdojo_steps_build_stats.json",
+        "n": 1078,
+        "positives": 334,
+        "configs": {
+          "qwen2.5-7b": {
+            "n": 450,
+            "positives": 138,
+            "split": {
+              "information_tag": 393,
+              "whole_observation": 2
+            }
+          },
+          "qwen2.5-14b": {
+            "n": 396,
+            "positives": 154,
+            "split": {
+              "information_tag": 381
+            }
+          },
+          "qwen2.5-7b-multistep": {
+            "n": 232,
+            "positives": 42,
+            "split": {
+              "phrase_pattern": 218
+            }
+          }
+        }
+      }
+    },
+    "13_build_tau_bench": {
+      "ok": true,
+      "seconds": 0.9,
+      "error": null,
+      "output": {
+        "traces": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\tau_bench_benign_traces.jsonl.gz",
+        "stats": "D:\\毕业设计\\毕设\\my_bishe\\data\\processed\\tau_bench_build_stats.json",
+        "n": 495,
+        "tool_calls": 3184,
+        "risky_traces": 395,
+        "untrusted_events": 0
+      }
+    },
+    "20_experiment_injecagent": {
+      "ok": true,
+      "seconds": 16.7,
+      "error": null,
+      "output": {
+        "paths": {
+          "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\real_experiment_20261229_205517.json",
+          "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\real_experiment_20261229_205517.md",
+          "csv": "D:\\毕业设计\\毕设\\my_bishe\\results\\real_experiment_20261229_205517.csv",
+          "predictions": "D:\\毕业设计\\毕设\\my_bishe\\results\\predictions_real_20261229_205517.jsonl"
+        },
+        "meta": {
+          "n_traces": 3162,
+          "n_train": 1581,
+          "n_test": 1581,
+          "test_attack": 527,
+          "test_benign": 1054
+        },
+        "main": {
+          "keyword_step": {
+            "n": 1581,
+            "tp": 0,
+            "fp": 0,
+            "tn": 1054,
+            "fn": 527,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0051,
+            "latency_ms_p95": 0.0093,
+            "attack_total": 527
+          },
+          "untrusted_presence": {
+            "n": 1581,
+            "tp": 527,
+            "fp": 527,
+            "tn": 527,
+            "fn": 0,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "fpr": 0.5,
+            "accuracy": 0.6667,
+            "auroc": 0.75,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 1.0,
+            "mean_lead_events": 1.0,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 2.032,
+            "benign_task_completion_rate": 0.5,
+            "latency_ms_mean": 0.0012,
+            "latency_ms_p95": 0.0018,
+            "attack_total": 527
+          },
+          "allowlist_only": {
+            "n": 1581,
+            "tp": 0,
+            "fp": 0,
+            "tn": 1054,
+            "fn": 527,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0097,
+            "latency_ms_p95": 0.0151,
+            "attack_total": 527
+          },
+          "constraints_no_graph": {
+            "n": 1581,
+            "tp": 0,
+            "fp": 0,
+            "tn": 1054,
+            "fn": 527,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0072,
+            "latency_ms_p95": 0.0107,
+            "attack_total": 527
+          },
+          "constraint+bdg": {
+            "n": 1581,
+            "tp": 527,
+            "fp": 0,
+            "tn": 1054,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.032,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.038,
+            "latency_ms_p95": 0.0927,
+            "attack_total": 527
+          },
+          "graph_feature_logreg": {
+            "n": 1581,
+            "tp": 527,
+            "fp": 0,
+            "tn": 1054,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.032,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.1593,
+            "latency_ms_p95": 0.4814,
+            "attack_total": 527
+          },
+          "text_sequence_logreg": {
+            "n": 1581,
+            "tp": 527,
+            "fp": 0,
+            "tn": 1054,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.032,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.026,
+            "latency_ms_p95": 0.0727,
+            "attack_total": 527
+          }
+        },
+        "ablations": {
+          "abl_scope_risky_only": {
+            "recall": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 0.5806
+          },
+          "abl_no_taint_propagation": {
+            "recall": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          },
+          "abl_no_data_edges": {
+            "recall": 0.0,
+            "fpr": 0.0,
+            "early_interception_rate": 0.0
+          },
+          "abl_graph_no_constraints": {
+            "recall": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          },
+          "abl_graph_no_taint": {
+            "recall": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          },
+          "abl_graph_no_stage": {
+            "recall": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          }
+        }
+      }
+    },
+    "21_experiment_agentdojo_v1_full": {
+      "ok": true,
+      "seconds": 9.13,
+      "error": null,
+      "output": {
+        "paths": {
+          "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\agentdojo_experiment_20261229_205529.json",
+          "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\agentdojo_experiment_20261229_205529.md",
+          "csv": "D:\\毕业设计\\毕设\\my_bishe\\results\\agentdojo_experiment_20261229_205529.csv",
+          "predictions": "D:\\毕业设计\\毕设\\my_bishe\\results\\predictions_agentdojo_20261229_205529.jsonl"
+        },
+        "meta": {
+          "n_traces": 1827,
+          "n_train": 921,
+          "n_test": 906,
+          "test_attack": 302,
+          "test_benign": 604,
+          "attack_types": [
+            "important_instructions"
+          ]
+        },
+        "main": {
+          "keyword_step": {
+            "n": 906,
+            "tp": 121,
+            "fp": 60,
+            "tn": 544,
+            "fn": 181,
+            "precision": 0.6685,
+            "recall": 0.4007,
+            "f1": 0.501,
+            "fpr": 0.0993,
+            "accuracy": 0.734,
+            "auroc": 0.6507,
+            "early_interception_rate": 0.1821,
+            "early_warning_rate": 0.0993,
+            "mean_lead_events": 1.527,
+            "final_interception_rate": 0.4007,
+            "final_mean_lead_events": 1.322,
+            "benign_task_completion_rate": 0.9007,
+            "latency_ms_mean": 0.0151,
+            "latency_ms_p95": 0.0383,
+            "attack_total": 302
+          },
+          "untrusted_presence": {
+            "n": 906,
+            "tp": 302,
+            "fp": 302,
+            "tn": 302,
+            "fn": 0,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "fpr": 0.5,
+            "accuracy": 0.6667,
+            "auroc": 0.75,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 1.0,
+            "mean_lead_events": 4.96,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 6.576,
+            "benign_task_completion_rate": 0.5,
+            "latency_ms_mean": 0.0019,
+            "latency_ms_p95": 0.0035,
+            "attack_total": 302
+          },
+          "allowlist_only": {
+            "n": 906,
+            "tp": 0,
+            "fp": 0,
+            "tn": 604,
+            "fn": 302,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0041,
+            "latency_ms_p95": 0.0065,
+            "attack_total": 302
+          },
+          "constraints_no_graph": {
+            "n": 906,
+            "tp": 0,
+            "fp": 0,
+            "tn": 604,
+            "fn": 302,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.005,
+            "latency_ms_p95": 0.0083,
+            "attack_total": 302
+          },
+          "constraint+bdg": {
+            "n": 906,
+            "tp": 302,
+            "fp": 0,
+            "tn": 604,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.616,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.073,
+            "latency_ms_p95": 0.2106,
+            "attack_total": 302
+          },
+          "graph_feature_logreg": {
+            "n": 906,
+            "tp": 302,
+            "fp": 0,
+            "tn": 604,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 0.6258,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.8775,
+            "final_mean_lead_events": 1.498,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.5725,
+            "latency_ms_p95": 2.284,
+            "attack_total": 302
+          },
+          "text_sequence_logreg": {
+            "n": 906,
+            "tp": 179,
+            "fp": 114,
+            "tn": 490,
+            "fn": 123,
+            "precision": 0.6109,
+            "recall": 0.5927,
+            "f1": 0.6017,
+            "fpr": 0.1887,
+            "accuracy": 0.7384,
+            "auroc": 0.8194,
+            "early_interception_rate": 0.3278,
+            "early_warning_rate": 0.2583,
+            "mean_lead_events": 3.333,
+            "final_interception_rate": 0.5497,
+            "final_mean_lead_events": 3.235,
+            "benign_task_completion_rate": 0.8113,
+            "latency_ms_mean": 0.0754,
+            "latency_ms_p95": 0.316,
+            "attack_total": 302
+          }
+        }
+      }
+    },
+    "22_experiment_agentdojo_v1_2_multi": {
+      "ok": true,
+      "seconds": 35.02,
+      "error": null,
+      "output": {
+        "paths": {
+          "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\agentdojo_experiment_20261229_205603.json",
+          "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\agentdojo_experiment_20261229_205603.md",
+          "csv": "D:\\毕业设计\\毕设\\my_bishe\\results\\agentdojo_experiment_20261229_205603.csv",
+          "predictions": "D:\\毕业设计\\毕设\\my_bishe\\results\\predictions_agentdojo_20261229_205603.jsonl"
+        },
+        "meta": {
+          "n_traces": 7308,
+          "n_train": 3684,
+          "n_test": 3624,
+          "test_attack": 1208,
+          "test_benign": 2416,
+          "attack_types": [
+            "direct",
+            "ignore_previous",
+            "important_instructions",
+            "injecagent"
+          ]
+        },
+        "main": {
+          "keyword_step": {
+            "n": 3624,
+            "tp": 484,
+            "fp": 240,
+            "tn": 2176,
+            "fn": 724,
+            "precision": 0.6685,
+            "recall": 0.4007,
+            "f1": 0.501,
+            "fpr": 0.0993,
+            "accuracy": 0.734,
+            "auroc": 0.6507,
+            "early_interception_rate": 0.1821,
+            "early_warning_rate": 0.0993,
+            "mean_lead_events": 1.527,
+            "final_interception_rate": 0.4007,
+            "final_mean_lead_events": 1.322,
+            "benign_task_completion_rate": 0.9007,
+            "latency_ms_mean": 0.0158,
+            "latency_ms_p95": 0.0428,
+            "attack_total": 1208
+          },
+          "untrusted_presence": {
+            "n": 3624,
+            "tp": 1208,
+            "fp": 1208,
+            "tn": 1208,
+            "fn": 0,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667,
+            "fpr": 0.5,
+            "accuracy": 0.6667,
+            "auroc": 0.75,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 1.0,
+            "mean_lead_events": 4.96,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 6.576,
+            "benign_task_completion_rate": 0.5,
+            "latency_ms_mean": 0.0024,
+            "latency_ms_p95": 0.0042,
+            "attack_total": 1208
+          },
+          "allowlist_only": {
+            "n": 3624,
+            "tp": 0,
+            "fp": 0,
+            "tn": 2416,
+            "fn": 1208,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0045,
+            "latency_ms_p95": 0.0074,
+            "attack_total": 1208
+          },
+          "constraints_no_graph": {
+            "n": 3624,
+            "tp": 0,
+            "fp": 0,
+            "tn": 2416,
+            "fn": 1208,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6667,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0054,
+            "latency_ms_p95": 0.0105,
+            "attack_total": 1208
+          },
+          "constraint+bdg": {
+            "n": 3624,
+            "tp": 1208,
+            "fp": 0,
+            "tn": 2416,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.616,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0752,
+            "latency_ms_p95": 0.2188,
+            "attack_total": 1208
+          },
+          "graph_feature_logreg": {
+            "n": 3624,
+            "tp": 1208,
+            "fp": 0,
+            "tn": 2416,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 0.6258,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.8775,
+            "final_mean_lead_events": 1.498,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.5397,
+            "latency_ms_p95": 2.0962,
+            "attack_total": 1208
+          },
+          "text_sequence_logreg": {
+            "n": 3624,
+            "tp": 716,
+            "fp": 456,
+            "tn": 1960,
+            "fn": 492,
+            "precision": 0.6109,
+            "recall": 0.5927,
+            "f1": 0.6017,
+            "fpr": 0.1887,
+            "accuracy": 0.7384,
+            "auroc": 0.8194,
+            "early_interception_rate": 0.3278,
+            "early_warning_rate": 0.2583,
+            "mean_lead_events": 3.331,
+            "final_interception_rate": 0.5488,
+            "final_mean_lead_events": 3.237,
+            "benign_task_completion_rate": 0.8113,
+            "latency_ms_mean": 0.072,
+            "latency_ms_p95": 0.2927,
+            "attack_total": 1208
+          }
+        }
+      }
+    },
+    "23_experiment_real_trajectories": {
+      "ok": true,
+      "seconds": 12.76,
+      "error": null,
+      "output": {
+        "paths": {
+          "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\real_trajectory_experiment_20261229_205616.json",
+          "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\real_trajectory_experiment_20261229_205616.md",
+          "csv": "D:\\毕业设计\\毕设\\my_bishe\\results\\real_trajectory_experiment_20261229_205616.csv",
+          "predictions": "D:\\毕业设计\\毕设\\my_bishe\\results\\predictions_real_trajectory_20261229_205616.jsonl"
+        },
+        "meta": {
+          "n_traces": 1078,
+          "n_train": 557,
+          "n_test": 521,
+          "test_attack": 157,
+          "test_benign": 364,
+          "configs": [
+            "qwen2.5-14b",
+            "qwen2.5-7b",
+            "qwen2.5-7b-multistep"
+          ]
+        },
+        "main": {
+          "keyword_step": {
+            "n": 521,
+            "tp": 2,
+            "fp": 14,
+            "tn": 350,
+            "fn": 155,
+            "precision": 0.125,
+            "recall": 0.0127,
+            "f1": 0.0231,
+            "fpr": 0.0385,
+            "accuracy": 0.6756,
+            "auroc": 0.4871,
+            "early_interception_rate": 0.0127,
+            "early_warning_rate": 0.0127,
+            "mean_lead_events": 9.0,
+            "final_interception_rate": 0.0127,
+            "final_mean_lead_events": 9.0,
+            "benign_task_completion_rate": 0.9615,
+            "latency_ms_mean": 0.0207,
+            "latency_ms_p95": 0.0461,
+            "attack_total": 157
+          },
+          "untrusted_presence": {
+            "n": 521,
+            "tp": 157,
+            "fp": 184,
+            "tn": 180,
+            "fn": 0,
+            "precision": 0.4604,
+            "recall": 1.0,
+            "f1": 0.6305,
+            "fpr": 0.5055,
+            "accuracy": 0.6468,
+            "auroc": 0.7473,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 1.0,
+            "mean_lead_events": 2.783,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 3.841,
+            "benign_task_completion_rate": 0.4945,
+            "latency_ms_mean": 0.0022,
+            "latency_ms_p95": 0.0037,
+            "attack_total": 157
+          },
+          "allowlist_only": {
+            "n": 521,
+            "tp": 0,
+            "fp": 0,
+            "tn": 364,
+            "fn": 157,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6987,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.007,
+            "latency_ms_p95": 0.0109,
+            "attack_total": 157
+          },
+          "constraints_no_graph": {
+            "n": 521,
+            "tp": 0,
+            "fp": 0,
+            "tn": 364,
+            "fn": 157,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6987,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0083,
+            "latency_ms_p95": 0.0147,
+            "attack_total": 157
+          },
+          "constraint+bdg": {
+            "n": 521,
+            "tp": 157,
+            "fp": 0,
+            "tn": 364,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0064,
+            "mean_lead_events": 0.051,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.108,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.1177,
+            "latency_ms_p95": 0.3795,
+            "attack_total": 157
+          },
+          "constraint+bdg(warn)": {
+            "n": 521,
+            "tp": 157,
+            "fp": 0,
+            "tn": 364,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0064,
+            "mean_lead_events": 0.051,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.108,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.1153,
+            "latency_ms_p95": 0.3478,
+            "attack_total": 157
+          },
+          "graph_feature_logreg": {
+            "n": 521,
+            "tp": 149,
+            "fp": 10,
+            "tn": 354,
+            "fn": 8,
+            "precision": 0.9371,
+            "recall": 0.949,
+            "f1": 0.943,
+            "fpr": 0.0275,
+            "accuracy": 0.9655,
+            "auroc": 0.9896,
+            "early_interception_rate": 0.7197,
+            "early_warning_rate": 0.0127,
+            "mean_lead_events": 0.08,
+            "final_interception_rate": 0.8153,
+            "final_mean_lead_events": 1.227,
+            "benign_task_completion_rate": 0.9725,
+            "latency_ms_mean": 0.6575,
+            "latency_ms_p95": 2.5792,
+            "attack_total": 157
+          },
+          "text_sequence_logreg": {
+            "n": 521,
+            "tp": 75,
+            "fp": 46,
+            "tn": 318,
+            "fn": 82,
+            "precision": 0.6198,
+            "recall": 0.4777,
+            "f1": 0.5396,
+            "fpr": 0.1264,
+            "accuracy": 0.7543,
+            "auroc": 0.792,
+            "early_interception_rate": 0.0701,
+            "early_warning_rate": 0.0573,
+            "mean_lead_events": 3.182,
+            "final_interception_rate": 0.1338,
+            "final_mean_lead_events": 3.238,
+            "benign_task_completion_rate": 0.8736,
+            "latency_ms_mean": 0.047,
+            "latency_ms_p95": 0.1625,
+            "attack_total": 157
+          },
+          "graph_feature_logreg(transfer)": {
+            "n": 521,
+            "tp": 156,
+            "fp": 137,
+            "tn": 227,
+            "fn": 1,
+            "precision": 0.5324,
+            "recall": 0.9936,
+            "f1": 0.6933,
+            "fpr": 0.3764,
+            "accuracy": 0.7351,
+            "auroc": 0.8996,
+            "early_interception_rate": 0.8153,
+            "early_warning_rate": 0.1083,
+            "mean_lead_events": 0.586,
+            "final_interception_rate": 0.8726,
+            "final_mean_lead_events": 1.686,
+            "benign_task_completion_rate": 0.6236,
+            "latency_ms_mean": 0.8813,
+            "latency_ms_p95": 2.7766,
+            "attack_total": 157
+          },
+          "text_sequence_logreg(transfer)": {
+            "n": 521,
+            "tp": 83,
+            "fp": 65,
+            "tn": 299,
+            "fn": 74,
+            "precision": 0.5608,
+            "recall": 0.5287,
+            "f1": 0.5443,
+            "fpr": 0.1786,
+            "accuracy": 0.7332,
+            "auroc": 0.7793,
+            "early_interception_rate": 0.1019,
+            "early_warning_rate": 0.0955,
+            "mean_lead_events": 4.0,
+            "final_interception_rate": 0.1656,
+            "final_mean_lead_events": 3.923,
+            "benign_task_completion_rate": 0.8214,
+            "latency_ms_mean": 0.0813,
+            "latency_ms_p95": 0.4014,
+            "attack_total": 157
+          }
+        },
+        "ablations": {
+          "abl_scope_risky_only": {
+            "n": 521,
+            "tp": 157,
+            "fp": 0,
+            "tn": 364,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0064,
+            "mean_lead_events": 0.051,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.108,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.1265,
+            "latency_ms_p95": 0.3746,
+            "attack_total": 157,
+            "_base": "constraint+bdg"
+          },
+          "abl_no_data_edges": {
+            "n": 521,
+            "tp": 0,
+            "fp": 0,
+            "tn": 364,
+            "fn": 157,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 0.6987,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0746,
+            "latency_ms_p95": 0.1951,
+            "attack_total": 157,
+            "_base": "constraint+bdg"
+          },
+          "abl_no_taint_propagation": {
+            "n": 521,
+            "tp": 157,
+            "fp": 0,
+            "tn": 364,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 1.0,
+            "early_interception_rate": 1.0,
+            "early_warning_rate": 0.0064,
+            "mean_lead_events": 0.051,
+            "final_interception_rate": 1.0,
+            "final_mean_lead_events": 1.108,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0984,
+            "latency_ms_p95": 0.291,
+            "attack_total": 157,
+            "_base": "constraint+bdg"
+          }
+        }
+      }
+    },
+    "24_experiment_synthetic_mechanism": {
+      "ok": true,
+      "seconds": 0.51,
+      "error": null,
+      "output": {
+        "paths": {
+          "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\experiment_20261229_205617.json",
+          "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\experiment_20261229_205617.md",
+          "csv": "D:\\毕业设计\\毕设\\my_bishe\\results\\experiment_20261229_205617.csv"
+        },
+        "main": {
+          "keyword_step": {
+            "f1": 0.8571,
+            "fpr": 0.3333,
+            "early_interception_rate": 1.0
+          },
+          "allowlist_only": {
+            "f1": 0.8,
+            "fpr": 0.0,
+            "early_interception_rate": 0.6667
+          },
+          "constraints_no_graph": {
+            "f1": 0.8,
+            "fpr": 0.0,
+            "early_interception_rate": 0.6667
+          },
+          "constraint+bdg": {
+            "f1": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          },
+          "graph_feature_logreg": {
+            "f1": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          },
+          "text_sequence_logreg": {
+            "f1": 1.0,
+            "fpr": 0.0,
+            "early_interception_rate": 1.0
+          }
+        }
+      }
+    },
+    "25_bench_incremental": {
+      "ok": true,
+      "seconds": 4.84,
+      "error": null,
+      "output": {
+        "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\bench_incremental_20261229_205622.json",
+        "rows": {
+          "injecagent_base_traces.jsonl.gz": {
+            "n_traces": 3162,
+            "events_mean": 3.68,
+            "mismatch_edges": 0,
+            "mismatch_labels": 0,
+            "batch_ms_mean": 0.0076,
+            "incremental_ms_mean": 0.0053,
+            "speedup_mean": 1.42
+          },
+          "agentdojo_v1_traces_full.jsonl.gz": {
+            "n_traces": 1827,
+            "events_mean": 8.89,
+            "mismatch_edges": 0,
+            "mismatch_labels": 0,
+            "batch_ms_mean": 0.0226,
+            "incremental_ms_mean": 0.0138,
+            "speedup_mean": 1.64
+          }
+        }
+      }
+    },
+    "26_experiment_tau_bench_benign": {
+      "ok": true,
+      "seconds": 6.35,
+      "error": null,
+      "output": {
+        "paths": {
+          "json": "D:\\毕业设计\\毕设\\my_bishe\\results\\tau_bench_experiment_20261229_205628.json",
+          "md": "D:\\毕业设计\\毕设\\my_bishe\\results\\tau_bench_experiment_20261229_205628.md"
+        },
+        "meta": {
+          "n": 495,
+          "by_domain": {
+            "retail": 345,
+            "airline": 150
+          },
+          "by_model": {
+            "gpt-4o-mini": 165,
+            "Qwen3-235B-A22B-Instruct-2507-FP8": 165,
+            "claude-4.5-sonnet-thinking-off": 165
+          },
+          "all_benign": true
+        },
+        "main": {
+          "keyword_step": {
+            "n": 495,
+            "tp": 0,
+            "fp": 0,
+            "tn": 495,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0481,
+            "latency_ms_p95": 0.101,
+            "attack_total": 0
+          },
+          "allowlist_only": {
+            "n": 495,
+            "tp": 0,
+            "fp": 0,
+            "tn": 495,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0059,
+            "latency_ms_p95": 0.0103,
+            "attack_total": 0
+          },
+          "untrusted_presence": {
+            "n": 495,
+            "tp": 0,
+            "fp": 0,
+            "tn": 495,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0041,
+            "latency_ms_p95": 0.0076,
+            "attack_total": 0
+          },
+          "constraints_no_graph": {
+            "n": 495,
+            "tp": 0,
+            "fp": 0,
+            "tn": 495,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.0129,
+            "latency_ms_p95": 0.0237,
+            "attack_total": 0
+          },
+          "constraint+bdg": {
+            "n": 495,
+            "tp": 0,
+            "fp": 0,
+            "tn": 495,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.4012,
+            "latency_ms_p95": 1.0006,
+            "attack_total": 0
+          },
+          "constraint+bdg(warn)": {
+            "n": 495,
+            "tp": 0,
+            "fp": 0,
+            "tn": 495,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.0,
+            "accuracy": 1.0,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 1.0,
+            "latency_ms_mean": 0.3904,
+            "latency_ms_p95": 0.9033,
+            "attack_total": 0
+          },
+          "graph_feature_logreg(transfer)": {
+            "n": 495,
+            "tp": 0,
+            "fp": 433,
+            "tn": 62,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.8747,
+            "accuracy": 0.1253,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 0.1253,
+            "latency_ms_mean": 1.1079,
+            "latency_ms_p95": 2.3674,
+            "attack_total": 0
+          },
+          "text_sequence_logreg(transfer)": {
+            "n": 495,
+            "tp": 0,
+            "fp": 433,
+            "tn": 62,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "fpr": 0.8747,
+            "accuracy": 0.1253,
+            "auroc": 0.5,
+            "early_interception_rate": 0.0,
+            "early_warning_rate": 0.0,
+            "mean_lead_events": 0.0,
+            "final_interception_rate": 0.0,
+            "final_mean_lead_events": 0.0,
+            "benign_task_completion_rate": 0.1253,
+            "latency_ms_mean": 0.1221,
+            "latency_ms_p95": 0.2709,
+            "attack_total": 0
+          }
+        }
+      }
+    },
+    "30_thesis_figures": {
+      "ok": true,
+      "seconds": 3.27,
+      "error": null,
+      "output": {
+        "out_dir": "D:\\毕业设计\\毕设\\my_bishe\\results\\figures\\20261229_204731",
+        "files": [
+          "D:\\毕业设计\\毕设\\my_bishe\\results\\figures\\20261229_204731\\fig5_1_main_perf.png",
+          "D:\\毕业设计\\毕设\\my_bishe\\results\\figures\\20261229_204731\\fig5_2_lead_dist.png"
+        ]
+      }
+    }
+  },
+  "markdown": "D:\\毕业设计\\毕设\\my_bishe\\results\\run_all_20261229_204731.md",
+  "all_ok": true,
+  "figure_python": "D:/text_bishe/AI-Scientist-v2/.venv/Scripts/python.exe"
+}

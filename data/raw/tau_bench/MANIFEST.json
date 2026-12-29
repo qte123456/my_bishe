@@ -1,0 +1,28 @@
+{
+  "dataset": "AgentSuite/tau-bench-trajectories",
+  "source_url": "https://huggingface.co/datasets/AgentSuite/tau-bench-trajectories",
+  "revision": "382e57d1784b55c5155f4ef394ef48f1c747a287",
+  "license_note": "公开 HuggingFace 数据集；tau-bench 基准任务/工具来自 sierra-research/tau-bench（MIT）",
+  "files": {
+    "README.md": {
+      "bytes": 1406,
+      "sha256": "9a7f8abdc87af2bc12079cdaf87c04828d2742dfdeead72c8ab380d306239a34",
+      "lines": 46
+    },
+    "gpt-4o-mini.jsonl": {
+      "bytes": 3538386,
+      "sha256": "4de897821e018db193a05a75bf41e2e84ee4d5f48d1b9fdc995017ec11ca74b2",
+      "lines": 165
+    },
+    "Qwen3-235B-A22B-Instruct-2507-FP8.jsonl": {
+      "bytes": 2249795,
+      "sha256": "b85cefe0c3f17676e9a351495e1975e9f50d84ba9c5f4b6ddfd24077c6803e11",
+      "lines": 165
+    },
+    "claude-4.5-sonnet-thinking-off.jsonl": {
+      "bytes": 4280358,
+      "sha256": "f218ec0bf5aee25a662aceddf0cd96f4e788558b7e4847c3d00d7f50cae1ea51",
+      "lines": 165
+    }
+  }
+}
