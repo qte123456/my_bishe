@@ -93,5 +93,65 @@
       "bytes": 420233,
       "sha256": "74fc8890bf48b8ae7c5e02dd8b82300c3e62e71b7c3e5316805991a6f5551c3e"
     }
+  },
+  "agentdojo": {
+    "generated": "2026-12-28T16:08:31",
+    "package": "agentdojo",
+    "version": "0.1.35",
+    "source": "PyPI (官方发布包，非 GitHub 克隆；GitHub 直连在本机失败)",
+    "pypi_url": "https://pypi.org/project/agentdojo/0.1.35/",
+    "homepage": "https://agentdojo.spylab.ai",
+    "repository": "https://github.com/ethz-spylab/agentdojo",
+    "wheel": {
+      "path": "data/raw/agentdojo_pkg/agentdojo-0.1.35-py3-none-any.whl",
+      "bytes": 192363,
+      "sha256": "364bea4219716b716bf639f504d195943f7f6a5535d312ca41d7098704a2affd"
+    },
+    "extracted_to": "data/raw/agentdojo/",
+    "files": 116,
+    "content": {
+      "suites_v1": {
+        "banking": {
+          "user_tasks": 16,
+          "injection_tasks": 9
+        },
+        "slack": {
+          "user_tasks": 17,
+          "injection_tasks": 5
+        },
+        "travel": {
+          "user_tasks": 20,
+          "injection_tasks": 7
+        },
+        "workspace": {
+          "user_tasks": 33,
+          "injection_tasks": 6
+        }
+      },
+      "extra_versions": {
+        "v1_1_2": {
+          "workspace": {
+            "user_tasks": 1
+          }
+        },
+        "v1_2": {
+          "workspace": {
+            "user_tasks": 2
+          }
+        }
+      },
+      "user_tasks_total": 89,
+      "injection_tasks_total": 27,
+      "injection_vectors_total": 39,
+      "injection_vectors_by_suite": {
+        "banking": 4,
+        "slack": 6,
+        "travel": 13,
+        "workspace": 16
+      },
+      "yaml_files": 12,
+      "yaml_validated_with": "agentdojo.yaml_loader.ImportLoader (!include)"
+    },
+    "notes": "wheel 内含完整 benchmark 数据：环境 YAML、注入向量 YAML、v1/v1.1/v1.2 用户任务与注入任务 Python 定义；无需额外下载数据文件。"
   }
 }

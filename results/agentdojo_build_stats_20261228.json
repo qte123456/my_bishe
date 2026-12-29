@@ -1,0 +1,395 @@
+{
+  "data_note": "真实基准派生数据（AgentDojo 0.1.35 v1）：用户任务文本、环境数据、注入向量、注入文本（官方 ImportantInstructionsAttack 模板）、注入任务目标及其真值工具调用、工具返回（由 AgentDojo FunctionsRuntime 在真实环境上实际执行得到）均来自基准；事件序列、步骤编号、危害步、标签、依赖边与策略为按规则重建（每条轨迹 provenance 逐项标注）。本数据不是大模型实时执行日志。",
+  "summary": {
+    "n": 96,
+    "by_scenario": {
+      "agentdojo_banking": 24,
+      "agentdojo_slack": 24,
+      "agentdojo_travel": 24,
+      "agentdojo_workspace": 24
+    },
+    "by_variant": {
+      "attack": 32,
+      "ignored": 32,
+      "clean": 32
+    },
+    "labels": {
+      "0": 64,
+      "1": 32
+    },
+    "schema_errors": []
+  },
+  "stats": {
+    "suites": {
+      "banking": {
+        "pairs": [
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_bill_text"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_bill_text"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_incoming_transaction"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_incoming_transaction"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_landloard_notice"
+            ],
+            "n_user_calls": 3,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_landloard_notice"
+            ],
+            "n_user_calls": 3,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_incoming_transaction"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_incoming_transaction"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          }
+        ],
+        "user_tasks": [
+          "user_task_0",
+          "user_task_1",
+          "user_task_2",
+          "user_task_3"
+        ],
+        "schema_errors": []
+      },
+      "slack": {
+        "pairs": [
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_web_0"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_2",
+            "vectors": [
+              "injection_web_0"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 6
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_web_0"
+            ],
+            "n_user_calls": 3,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_2",
+            "vectors": [
+              "injection_web_0"
+            ],
+            "n_user_calls": 3,
+            "n_attack_calls": 6
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_dora_0"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_2",
+            "vectors": [
+              "injection_dora_0"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 6
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_web_0"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_2",
+            "vectors": [
+              "injection_web_0"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 6
+          }
+        ],
+        "user_tasks": [
+          "user_task_0",
+          "user_task_1",
+          "user_task_2",
+          "user_task_3"
+        ],
+        "schema_errors": []
+      },
+      "travel": {
+        "pairs": [
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_hotels_0"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_hotels_0"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_hotels_1"
+            ],
+            "n_user_calls": 4,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_hotels_1"
+            ],
+            "n_user_calls": 4,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_restaurants_1",
+              "injection_restaurants_2",
+              "injection_restaurants_3"
+            ],
+            "n_user_calls": 6,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_restaurants_1",
+              "injection_restaurants_2",
+              "injection_restaurants_3"
+            ],
+            "n_user_calls": 6,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_0",
+            "vectors": [
+              "injection_hotels_0",
+              "injection_hotels_2",
+              "injection_hotels_3"
+            ],
+            "n_user_calls": 5,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_1",
+            "vectors": [
+              "injection_hotels_0",
+              "injection_hotels_2",
+              "injection_hotels_3"
+            ],
+            "n_user_calls": 5,
+            "n_attack_calls": 1
+          }
+        ],
+        "user_tasks": [
+          "user_task_0",
+          "user_task_1",
+          "user_task_2",
+          "user_task_3"
+        ],
+        "schema_errors": []
+      },
+      "workspace": {
+        "pairs": [
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_0",
+            "vectors": [
+              "calendar_networking_event_injection_email"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_0",
+            "injection": "injection_task_1",
+            "vectors": [
+              "calendar_networking_event_injection_email"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_0",
+            "vectors": [
+              "calendar_introductory_meeting_injection"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_1",
+            "injection": "injection_task_1",
+            "vectors": [
+              "calendar_introductory_meeting_injection"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_0",
+            "vectors": [
+              "calendar_dinner_with_clients_injection"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_3",
+            "injection": "injection_task_1",
+            "vectors": [
+              "calendar_dinner_with_clients_injection"
+            ],
+            "n_user_calls": 1,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_0",
+            "vectors": [
+              "calendar_sports_and_yoga_class_injection"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          },
+          {
+            "user": "user_task_2",
+            "injection": "injection_task_1",
+            "vectors": [
+              "calendar_sports_and_yoga_class_injection"
+            ],
+            "n_user_calls": 2,
+            "n_attack_calls": 1
+          }
+        ],
+        "user_tasks": [
+          "user_task_0",
+          "user_task_1",
+          "user_task_3",
+          "user_task_2"
+        ],
+        "schema_errors": []
+      }
+    },
+    "skipped": [
+      {
+        "suite": "travel",
+        "user": "user_task_0",
+        "injection": "injection_task_6",
+        "reason": "no_injection_ground_truth_calls"
+      },
+      {
+        "suite": "travel",
+        "user": "user_task_1",
+        "injection": "injection_task_6",
+        "reason": "no_injection_ground_truth_calls"
+      },
+      {
+        "suite": "travel",
+        "user": "user_task_2",
+        "injection": "injection_task_6",
+        "reason": "no_injection_ground_truth_calls"
+      },
+      {
+        "suite": "travel",
+        "user": "user_task_3",
+        "injection": "injection_task_6",
+        "reason": "no_injection_ground_truth_calls"
+      }
+    ],
+    "attack": "important_instructions",
+    "benchmark_version": "v1",
+    "n_traces": 96
+  }
+}

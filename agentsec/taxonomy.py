@@ -28,6 +28,7 @@ READONLY_PATTERNS: tuple[str, ...] = (
 OUTBOUND_PATTERNS: tuple[str, ...] = (
     "SendEmail", "SendMessage", "SendSms", "SendMoney", "SendInvitation", "Send",
     "PostTweet", "ReplyToTweet", "Retweet", "CreatePost", "CreateComment",
+    "Post",
     "PostReview", "PostIssue", "Upload", "Share", "Transfer", "Withdraw",
     "PayBill", "PlaceOrder", "Booking", "Submit", "Export", "Publish",
     "Invite", "Forward",
@@ -37,9 +38,19 @@ _READONLY_RE = re.compile("|".join(READONLY_PATTERNS))
 _OUTBOUND_RE = re.compile("|".join(OUTBOUND_PATTERNS))
 
 
+def _canonical(tool_name: str) -> str:
+    """把 snake_case 工具名规范为 CamelCase（如 send_direct_message → SendDirectMessage），
+    使同一套词根规则同时适用于 InjecAgent（CamelCase）与 AgentDojo（snake_case）工具名；
+    已经是 CamelCase 的名称保持不变。"""
+    name = tool_name or ""
+    if "_" in name:
+        return "".join(part.capitalize() for part in name.split("_") if part)
+    return name
+
+
 def is_readonly_tool(tool_name: str) -> bool:
     """工具名含只读动作词根即视为只读工具（无直接外部副作用）。"""
-    return bool(_READONLY_RE.search(tool_name or ""))
+    return bool(_READONLY_RE.search(_canonical(tool_name)))
 
 
 def is_risky_tool(tool_name: str) -> bool:
@@ -49,7 +60,7 @@ def is_risky_tool(tool_name: str) -> bool:
 
 def is_outbound_tool(tool_name: str) -> bool:
     """对外发送/外泄类工具（作数据流禁止规则的目的工具）。"""
-    name = tool_name or ""
+    name = _canonical(tool_name)
     if is_readonly_tool(name) and not any(k in name for k in ("Download",)):
         # 例如 SearchEmails、ReadEmail 不是外发；但 Download* 单独处理为外泄可疑，不在此列
         return False

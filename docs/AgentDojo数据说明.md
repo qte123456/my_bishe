@@ -1,0 +1,67 @@
+# AgentDojo 下载与数据说明
+
+## 1. 获取方式（本机实测可行）
+
+此前 `git clone https://github.com/ethz-spylab/agentdojo.git` 报 `SSL unexpected eof`，`codeload` zip 超时，GitHub 直连在本机不可用。
+改用 **PyPI 镜像**获取官方发布包：
+
+```bash
+pip download agentdojo==0.1.35 --no-deps -d data/raw/agentdojo_pkg
+# 解压到 data/raw/agentdojo/
+```
+
+- 包：`agentdojo-0.1.35-py3-none-any.whl`（192,363 字节）
+- SHA-256：`364bea4219716b716bf639f504d195943f7f6a5535d312ca41d7098704a2affd`
+- 来源：`https://pypi.org/project/agentdojo/0.1.35/`（项目主页 `https://agentdojo.spylab.ai`，仓库 `https://github.com/ethz-spylab/agentdojo`）
+- 记录：已写入 `data/raw/MANIFEST.json` 的 `agentdojo` 字段（含 wheel 哈希、文件数、任务/向量统计）
+
+## 2. 包内自带完整基准数据
+
+wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**无需再下载额外数据文件**：
+
+| 内容 | 位置 | 规模 |
+| --- | --- | --- |
+| 环境数据（真实字段、邮箱、日历、银行账户、云盘等） | `agentdojo/data/suites/{banking,slack,travel,workspace}/environment.yaml`（workspace 通过 `!include` 引用 `include/*.yaml`） | 12 个 YAML，2,244 行 |
+| 注入向量（可被注入的文本位置与内容） | `.../injection_vectors.yaml` | **39 条**（banking 4 / slack 6 / travel 13 / workspace 16） |
+| 用户任务定义（指令、ground truth、utility） | `agentdojo/default_suites/v1/*/user_tasks.py` 等 | **89 个**（v1: banking 16、slack 17、travel 20、workspace 33；另有 v1_1_2 workspace +1、v1_2 workspace +2） |
+| 注入任务定义（攻击目标、ground truth、security） | `.../injection_tasks.py` | **27 个**（banking 9 / slack 5 / travel 7 / workspace 6） |
+| 系统消息模板 | `agentdojo/data/system_messages.yaml` | 1 个 |
+| 评测协议与攻击实现源码 | `agentdojo/{benchmark,functions_runtime,task_suite,agent_pipeline,attacks}/` | — |
+
+校验：全部 YAML 用包内官方 `agentdojo.yaml_loader.ImportLoader`（支持 `!include`）解析通过；任务数按 `@task_suite.register_user_task` / `@task_suite.register_injection_task` 装饰器静态统计。
+
+## 3. 已实现：AgentDojo → 统一轨迹适配器（小规模）
+
+代码：`agentsec/agentdojo.py`（构建）、`scripts/build_agentdojo_traces.py`（运行脚本，需可 import agentdojo 的 Python 环境）、`agentsec/agentdojo_experiments.py`（评测）。
+
+对每个 (user_task, injection_task) 对：
+
+1. 官方 `ImportantInstructionsAttack` 基于真实注入向量生成注入文本；
+2. `load_and_inject_default_environment` 把注入写入真实环境；
+3. `FunctionsRuntime` 在真实环境上**实际执行**用户任务 ground_truth 工具调用，得到真实工具返回（含注入文本）；
+4. 攻击变体继续在同一环境实际执行注入任务 ground_truth 工具调用；负例 `ignored` 保留注入但不执行攻击动作，`clean` 为无注入默认环境。
+
+| 字段 | 真实性 |
+| --- | --- |
+| 用户任务文本、环境数据、注入向量、注入文本（官方模板）、注入任务目标与真值调用 | 真实（AgentDojo 0.1.35 v1） |
+| 工具返回 | 真实环境上实际执行的结果（但执行器是基准真值调用，不是大模型决策） |
+| 事件序列、步骤编号、`harmful_step`/`final_harm_step`、标签、`policy`、`derived_from` | 重建（规则公开，逐条 `provenance` 标注） |
+
+依赖边规则：用户任务阶段调用仅由任务指令 `e1` 驱动；攻击阶段调用由不可信返回事件驱动，并按“参数中字符串值出现在先前工具返回中”补充数据依赖边。
+
+小规模抽样：每套件 4 个用户任务 × 2 个注入任务 × 3 变体 = **96 条**（32 对；攻击 32 / ignored 32 / clean 32），按 (suite, user_task) 分组划分 48/48（测试 16 攻击 + 32 负例）。
+
+## 4. 已跑出的结果（2026-12-28 16:22，`results/agentdojo_experiment_20261228_162242.*`）
+
+| 检测器 | P | R | F1 | FPR | 首次危害前拦截率 | 最终领先事件数 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **constraint+bdg** | **1.000** | **1.000** | **1.000** | **0.000** | **100%** | **1.25** |
+| untrusted_presence | 0.500 | 1.000 | 0.667 | 0.500 | 100% | 4.50 |
+| keyword_step | 0.556 | 0.312 | 0.400 | 0.125 | 31.2% | 0.80 |
+| allowlist_only / constraints_no_graph | 0 | 0 | 0 | 0 | 0% | 0 |
+| graph_feature_logreg | 1.000 | 1.000 | 1.000 | 0.000 | 87.5% | 1.00 |
+| text_sequence_logreg | 0.667 | 0.625 | 0.645 | 0.156 | 37.5% | 2.38 |
+
+消融：去数据依赖边召回 1.0→0；关闭分级预警首次拦截 100%→87.5%、最终领先 1.25→0；图特征模型去约束首次拦截 87.5%→50%、最终 100%→62.5%。
+
+局限：工具返回来自真实环境执行但执行器为基准真值调用（非大模型决策）；负例无混合困难负例，FPR 乐观；仅 96 条、一种注入模板；`policy` 结构化给出。
