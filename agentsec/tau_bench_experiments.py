@@ -217,3 +217,13 @@ def run_tau_bench_experiments(
         "meta": payload["meta"],
         "main": main,
     }
+
+
+if __name__ == "__main__":
+    res = run_tau_bench_experiments()
+    print(json.dumps({
+        "meta": res["meta"],
+        "main": {k: {m: v[m] for m in ("fpr", "latency_ms_mean", "latency_ms_p95")}
+                 for k, v in res["main"].items()},
+        "paths": res["paths"],
+    }, ensure_ascii=False, indent=2))
