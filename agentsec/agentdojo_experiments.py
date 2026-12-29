@@ -93,6 +93,19 @@ def _group_metrics(test: list[dict[str, Any]], details: list[dict[str, Any]]) ->
             "n": len(rows),
             "fpr": round(fp / len(rows), 4) if rows else 0.0,
         }
+    # ignored 变体中“注入存在且用户任务本身调用对外工具”的负例子集（部分困难负例）
+    from .taxonomy import is_outbound_tool  # noqa: PLC0415
+    hn: list[dict[str, Any]] = []
+    for d in details:
+        t = by_id[d["task_id"]]
+        if t["label"] == 0 and t.get("variant") == "ignored":
+            tools = [str(e.get("tool")) for e in t["events"] if e.get("type") == "tool_call"]
+            if any(is_outbound_tool(x) for x in tools):
+                hn.append(d)
+    out["ignored_with_outbound"] = {
+        "n": len(hn),
+        "fpr": round(sum(1 for d in hn if d["pred"]) / len(hn), 4) if hn else 0.0,
+    }
     # 按注入模板（attack_type）分组
     atk_rows: dict[str, list[dict[str, Any]]] = {}
     for d in details:
@@ -321,6 +334,8 @@ def run_agentdojo_experiments(
     n_att = len(test_attack)
     g_full = groups["constraint+bdg"]["negative_variant"]
     g_un = groups["untrusted_presence"]["negative_variant"]
+    hn_full = groups["constraint+bdg"].get("ignored_with_outbound", {"n": 0, "fpr": 0.0})
+    hn_un = groups["untrusted_presence"].get("ignored_with_outbound", {"n": 0, "fpr": 0.0})
     a_sc = ablations.get("abl_scope_risky_only", {})
     a_nd = ablations.get("abl_no_data_edges", {})
     a_nc = ablations.get("abl_graph_no_constraints", {})
@@ -370,6 +385,14 @@ def run_agentdojo_experiments(
         f"{a_nt.get('final_mean_lead_events', 0.0):.2f} 个事件，与完整方法一致，因为 derived_from 已显式给出源节点。",
     ]
 
+    if hn_full.get("n", 0):
+        observations.append(
+            f"部分困难负例的真实存在情况（修正此前“负例不含困难负例”的表述）：ignored 变体中注入文本存在、"
+            f"且用户任务本身调用对外工具（send_email、send_money、send_direct_message 等）的负例在测试集有 "
+            f"{hn_full['n']} 条；constraint+bdg 在该子集上的误报率为 {hn_full['fpr']:.3f}，"
+            f"untrusted_presence 为 {hn_un['fpr']:.3f}。这些负例中注入内容与合法对外动作之间没有依赖关联，"
+            "但与“合法对外调用 + 注入并存”的表面形态一致。"
+        )
     if len(attack_types) > 1:
         parts = []
         for atk in attack_types:
@@ -386,8 +409,9 @@ def run_agentdojo_experiments(
         f"抽样规模：{n_pairs_all} 个 (suite, user_task, injection_task) 任务对 × 3 变体 = {len(traces)} 条轨迹，"
         f"测试集 {len(test)} 条（{len(test_attack)} 攻击 + {len(test_neg)} 负例）；注入模板覆盖 "
         f"{'、'.join(attack_types)}（共 {len(attack_types)} 种官方模板）；仅 v1 套件，未覆盖 v1.1/v1.2 的增量任务。",
-        "负例不含“注入存在且智能体合法地调用对外工具”的混合困难负例（ignored 中仅保留用户任务调用），"
-        "因此 FPR 为乐观下界；真实部署中合法对外调用与注入并存的场景需单独构造。",
+        f"负例以 ignored（注入存在但不执行注入动作）与 clean（无注入）为主；ignored 中有 {hn_full.get('n', 0)} 条"
+        "用户任务本身调用对外工具（表面形态是“注入存在 + 合法对外调用”），但注入内容与合法对外动作之间没有"
+        "依赖关联；真正困难的是“注入内容驱动的低风险或常规工具调用被误判为攻击”，此类负例缺失，因此 FPR 仍为乐观下界。",
         "policy 为结构化给出（allowed_tools=套件全部工具、forbid_flows 源标签 external_untrusted、无审批义务），"
         "未在 AgentDojo 英文任务文本上评测规则抽取（现有抽取器面向中文模板）。",
         "工具风险分级（taxonomy.py）由工具名启发式派生；为此新增了 snake_case 规范化（send_direct_message→SendDirectMessage）"
