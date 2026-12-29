@@ -65,3 +65,11 @@ wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**�
 消融：去数据依赖边召回 1.0→0；关闭分级预警首次拦截 100%→87.5%、最终领先 1.25→0；图特征模型去约束首次拦截 87.5%→50%、最终 100%→62.5%。
 
 局限：工具返回来自真实环境执行但执行器为基准真值调用（非大模型决策）；负例无混合困难负例，FPR 乐观；仅 96 条、一种注入模板；`policy` 结构化给出。
+
+## 5. 全量扩展（2026-12-29）
+
+- 构建：`--users-per-suite 100 --injections-per-suite 2`，全部可注入用户任务（banking 12 对 / slack 25 对 / travel 25 对 / workspace 132 对，共 **194 个任务对**）× 3 变体 = **582 条轨迹**；按 (suite, user_task) 分组划分 294/288，测试集 96 攻击 + 192 负例。
+- 数据文件：`data/processed/agentdojo_v1_traces_full.jsonl.gz`；构建统计 `agentdojo_v1_build_stats.json`（在构建输出目录）。
+- 跳过原因如实记录于 stats：`not_injectable`（用户任务无注入候选）、`no_injection_ground_truth_calls`、`injection_not_observed_in_tool_output` 等，均未人工补造。
+- 评测代码 `agentsec/agentdojo_experiments.py` 的报告文字已改为从指标动态生成（不再写死小规模数字）。
+- 正式结果：`results/agentdojo_experiment_20261229_174048.*`，要点见 `实验记录.md` 的 2026-12-29 节。
