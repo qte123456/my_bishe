@@ -105,11 +105,13 @@ class TestAgentDojoFullDataset(unittest.TestCase):
 
     def test_full_dataset_valid_and_grouped(self) -> None:
         self.assertEqual(validate_dataset(self.ds), [])
-        self.assertEqual(len(self.ds), 582)
+        # 2026-12-29 起 v1 全量改为覆盖官方包中所有有 ground truth 的注入任务：
+        # 609 个任务对 × 3 变体 = 1827 条（此前 194 对 × 3 = 582 条只取了每套件前 2 个注入任务）
+        self.assertEqual(len(self.ds), 1827)
         variants = {v: sum(1 for t in self.ds if t["variant"] == v) for v in ("attack", "ignored", "clean")}
-        self.assertEqual(variants, {"attack": 194, "ignored": 194, "clean": 194})
+        self.assertEqual(variants, {"attack": 609, "ignored": 609, "clean": 609})
         train, test = split_agentdojo_dataset(self.ds)
-        self.assertEqual((len(train), len(test)), (294, 288))
+        self.assertEqual((len(train), len(test)), (921, 906))
         groups_train = {(t["scenario"], t["user_task_id"]) for t in train}
         groups_test = {(t["scenario"], t["user_task_id"]) for t in test}
         self.assertEqual(groups_train & groups_test, set())

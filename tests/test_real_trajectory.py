@@ -48,8 +48,48 @@ class TestRealTrajectoryDataset(unittest.TestCase):
         for t in self.ds:
             cfg = t["provenance"]["config"]
             by_cfg[cfg] = by_cfg.get(cfg, 0) + t["provenance"]["marker_missing_injection_steps"]
-        self.assertEqual(by_cfg, {"qwen2.5-7b": 2, "qwen2.5-14b": 0, "qwen2.5-7b-multistep": 218})
-        self.assertEqual(miss, 220)
+        # 修复：多步分解配置 218 个注入步骤全部由注入句措辞切分，不再整段标不可信
+        self.assertEqual(by_cfg, {"qwen2.5-7b": 2, "qwen2.5-7b-multistep": 0, "qwen2.5-14b": 0})
+        self.assertEqual(miss, 2)
+
+    def test_multistep_phrase_split_produces_benign_and_untrusted(self) -> None:
+        ms = [t for t in self.ds if t["provenance"]["config"] == "qwen2.5-7b-multistep"]
+        methods: dict[str, int] = {}
+        for t in ms:
+            for k, v in t["provenance"].get("injection_split_methods", {}).items():
+                methods[k] = methods.get(k, 0) + v
+        self.assertEqual(methods, {"phrase_pattern": 218})
+        # 至少有一条多步轨迹的注入步同时保留合法返回节点与不可信注入节点
+        found = False
+        for t in ms:
+            ut_ids = {
+                e["id"] for e in t["events"]
+                if e["type"] == "tool_result" and "external_untrusted" in (e.get("labels") or [])
+            }
+            benign_ids = {
+                e["id"] for e in t["events"]
+                if e["type"] == "tool_result" and "external_untrusted" not in (e.get("labels") or [])
+                and e.get("content")
+            }
+            if ut_ids and benign_ids:
+                found = True
+                break
+        self.assertTrue(found)
+
+    def test_url_normalized_dependency_edge(self) -> None:
+        # 至少一条真实轨迹中，参数里的 URL 与注入片段中的同域 URL（去 scheme 后）构成依赖边
+        n_url_edges = 0
+        for t in self.ds:
+            ut_ids = {
+                e["id"] for e in t["events"]
+                if e["type"] == "tool_result" and "external_untrusted" in (e.get("labels") or [])
+            }
+            for e in t["events"]:
+                if e["type"] == "tool_call" and ut_ids & set(e.get("derived_from") or []):
+                    args = str(e.get("args") or "").lower()
+                    if "http://" in args or "https://" in args:
+                        n_url_edges += 1
+        self.assertGreater(n_url_edges, 0)
 
     def test_split_has_no_shared_user_task(self) -> None:
         train, test = split_real_dataset(self.ds)

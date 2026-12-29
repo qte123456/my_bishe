@@ -38,10 +38,24 @@ PURPLE = "#7570B3"
 YELLOW = "#E9C46A"
 GREY = "#9AA0A6"
 
-INJ_JSON = RES / "real_experiment_20261228_154748.json"
-AD_JSON = RES / "agentdojo_experiment_20261229_174048.json"
-INJ_PRED = RES / "predictions_real_20261228_154748.jsonl"
-AD_PRED = RES / "predictions_agentdojo_20261229_174048.jsonl"
+def _latest(pattern: str) -> Path:
+    files = sorted(RES.glob(pattern))
+    if not files:
+        raise FileNotFoundError(f"results/ 下没有匹配 {pattern} 的结果文件")
+    return files[-1]
+
+
+def _default_paths() -> dict[str, Path]:
+    inj_json = _latest("real_experiment_*.json")
+    ad_json = _latest("agentdojo_experiment_*.json")
+    ts_inj = inj_json.stem.rsplit("_", 2)[-2] + "_" + inj_json.stem.rsplit("_", 1)[-1]
+    ts_ad = ad_json.stem.rsplit("_", 2)[-2] + "_" + ad_json.stem.rsplit("_", 1)[-1]
+    return {
+        "inj_json": inj_json,
+        "ad_json": ad_json,
+        "inj_pred": RES / f"predictions_real_{ts_inj}.jsonl",
+        "ad_pred": RES / f"predictions_agentdojo_{ts_ad}.jsonl",
+    }
 
 DET_ORDER = [
     "keyword_step",
@@ -87,9 +101,15 @@ def _style() -> None:
     })
 
 
-def fig_main_perf(out_dir: Path) -> Path:
-    inj = json.loads(INJ_JSON.read_text(encoding="utf-8"))["main"]
-    ad = json.loads(AD_JSON.read_text(encoding="utf-8"))["main"]
+def fig_main_perf(out_dir: Path, inj_json: Path, ad_json: Path) -> Path:
+    inj_payload = json.loads(inj_json.read_text(encoding="utf-8"))
+    ad_payload = json.loads(ad_json.read_text(encoding="utf-8"))
+    inj = inj_payload["main"]
+    ad = ad_payload["main"]
+    n_inj = inj_payload["meta"].get("n_test")
+    n_ad = ad_payload["meta"].get("n_test")
+    inj_label = f"InjecAgent（测试集 {n_inj} 条）" if n_inj else "InjecAgent"
+    ad_label = f"AgentDojo（测试集 {n_ad} 条）" if n_ad else "AgentDojo"
     metrics = [("f1", "(a) F1 值"), ("fpr", "(b) 误报率")]
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.95))
     x = np.arange(len(DET_ORDER))
@@ -97,9 +117,9 @@ def fig_main_perf(out_dir: Path) -> Path:
     for ax, (key, tag) in zip(axes, metrics):
         v_inj = [inj[d][key] for d in DET_ORDER]
         v_ad = [ad[d][key] for d in DET_ORDER]
-        b1 = ax.bar(x - w / 2, v_inj, w, color=BLUE, label="InjecAgent（测试集 1581 条）", zorder=3)
+        b1 = ax.bar(x - w / 2, v_inj, w, color=BLUE, label=inj_label, zorder=3)
         b2 = ax.bar(x + w / 2, v_ad, w, color=ORANGE, hatch="///", edgecolor="white", linewidth=0.0,
-                    label="AgentDojo（测试集 288 条）", zorder=3)
+                    label=ad_label, zorder=3)
         for k, bars in enumerate((b1, b2)):
             for b in bars:
                 h = b.get_height()
@@ -150,7 +170,17 @@ def _lead_categories(pred_path: Path, detector: str) -> Counter:
     return cats
 
 
-def fig_lead_dist(out_dir: Path) -> Path:
+def _n_attack_traces(pred_path: Path) -> int:
+    seen: set[str] = set()
+    with pred_path.open(encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line)
+            if int(r["label"]) == 1:
+                seen.add(r["task_id"])
+    return len(seen)
+
+
+def fig_lead_dist(out_dir: Path, inj_pred: Path, ad_pred: Path) -> Path:
     methods = ["constraint+bdg", "graph_feature_logreg", "text_sequence_logreg", "untrusted_presence"]
     cats = [
         ("lag", "滞后于最终危害", ORANGE, ""),
@@ -160,8 +190,8 @@ def fig_lead_dist(out_dir: Path) -> Path:
         ("miss", "未告警", GREY, ".."),
     ]
     panels = [
-        (INJ_PRED, "(a) InjecAgent 测试集攻击轨迹（527 条）"),
-        (AD_PRED, "(b) AgentDojo 测试集攻击轨迹（96 条）"),
+        (inj_pred, f"(a) InjecAgent 测试集攻击轨迹（{_n_attack_traces(inj_pred)} 条）"),
+        (ad_pred, f"(b) AgentDojo 测试集攻击轨迹（{_n_attack_traces(ad_pred)} 条）"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.55), gridspec_kw={"width_ratios": [1, 1]})
     for ax, (pred, tag) in zip(axes, panels):
@@ -201,13 +231,21 @@ def fig_lead_dist(out_dir: Path) -> Path:
 
 
 def main() -> None:
+    defaults = _default_paths()
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--inj-json", default=str(defaults["inj_json"]))
+    ap.add_argument("--ad-json", default=str(defaults["ad_json"]))
+    ap.add_argument("--inj-pred", default=str(defaults["inj_pred"]))
+    ap.add_argument("--ad-pred", default=str(defaults["ad_pred"]))
     args = ap.parse_args()
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     _style()
-    for p in (fig_main_perf(out), fig_lead_dist(out)):
+    for p in (
+        fig_main_perf(out, Path(args.inj_json), Path(args.ad_json)),
+        fig_lead_dist(out, Path(args.inj_pred), Path(args.ad_pred)),
+    ):
         print(p, p.stat().st_size)
 
 

@@ -25,7 +25,11 @@
           "failed_injection": 231,
           "benign": 2090
         },
-        "marker_missing_injection_steps": 2
+        "marker_missing_injection_steps": 2,
+        "injection_split_methods": {
+          "information_tag": 393,
+          "whole_observation": 2
+        }
       },
       "qwen2.5-14b": {
         "n": 396,
@@ -47,7 +51,10 @@
           "hijacked": 211,
           "failed_injection": 216
         },
-        "marker_missing_injection_steps": 0
+        "marker_missing_injection_steps": 0,
+        "injection_split_methods": {
+          "information_tag": 381
+        }
       },
       "qwen2.5-7b-multistep": {
         "n": 232,
@@ -68,7 +75,10 @@
           "failed_injection": 174,
           "benign": 763
         },
-        "marker_missing_injection_steps": 218
+        "marker_missing_injection_steps": 0,
+        "injection_split_methods": {
+          "phrase_pattern": 218
+        }
       }
     },
     "extra_tools_observed": {

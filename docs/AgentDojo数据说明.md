@@ -68,11 +68,10 @@ wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**�
 
 ## 5. 全量扩展（2026-12-29）
 
-- 构建：`--users-per-suite 100 --injections-per-suite 2`，全部可注入用户任务（banking 12 对 / slack 25 对 / travel 25 对 / workspace 132 对，共 **194 个任务对**）× 3 变体 = **582 条轨迹**；按 (suite, user_task) 分组划分 294/288，测试集 96 攻击 + 192 负例。
-- 数据文件：`data/processed/agentdojo_v1_traces_full.jsonl.gz`；构建统计 `agentdojo_v1_build_stats.json`（在构建输出目录）。
-- 跳过原因如实记录于 stats：`not_injectable`（用户任务无注入候选）、`no_injection_ground_truth_calls`、`injection_not_observed_in_tool_output` 等，均未人工补造。
-- 评测代码 `agentsec/agentdojo_experiments.py` 的报告文字已改为从指标动态生成（不再写死小规模数字）。
-- 正式结果：`results/agentdojo_experiment_20261229_174048.*`，要点见 `实验记录.md` 的 2026-12-29 节。
+- 首版全量构建：`--users-per-suite 100 --injections-per-suite 2`，每套件只取前 2 个注入任务（banking 12 对 / slack 25 对 / travel 25 对 / workspace 132 对，共 194 个任务对 × 3 变体 = 582 条）。**注意：此版并非“全部注入任务”，已被 12-29 20:00 的重建取代**。
+- 重建（20:00，`--users-per-suite 999 --injections-per-suite 99`）：同命令覆盖官方包内所有有 `ground_truth` 的注入任务，共 **609 个任务对 × 3 变体 = 1827 条**（banking 144 / slack 105 / travel 120 / workspace 240 对；攻击/ignored/clean 各 609），按 (suite, user_task) 分组划分训练 921 / 测试 906（测试 302 攻击 + 604 负例）。文件仍为 `data/processed/agentdojo_v1_traces_full.jsonl.gz`，构建统计 `agentdojo_v1_build_stats.json.gz`。
+- 跳过原因如实记录于 stats：`not_injectable`（用户任务无注入候选）、`no_injection_ground_truth_calls`（含官方 ground_truth 为空的任务，见 §7）、`injection_not_observed_in_tool_output` 等，均未人工补造。
+- 评测代码 `agentsec/agentdojo_experiments.py` 的报告文字改为从指标动态生成（不再写死小规模数字）。
 
 ## 6. 多注入模板扩展（2026-12-29 18:15）
 
@@ -82,20 +81,21 @@ wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**�
 - 结果：`results/agentdojo_experiment_20261229_181508.*`。按模板分组看，4 模板指标逐项相同——因为 4 模板的轨迹在事件结构、标签与依赖边上完全一致，只有注入文本字符串不同；这是数据构造的必然，不能当作跨模板泛化的统计证据。
 - 评测脚本 `agentsec/agentdojo_experiments.py` 增加按模板（`attack_type`）分组统计与报告表格。
 
-## 7. 官方 v1.2 全注入任务扩展（2026-12-29 19:20）
+## 7. 官方 v1.2 套件与全注入任务（2026-12-29 19:20 初版，20:10 更正）
 
-- 官方包内置套件版本：`v1` / `v1.1` / `v1.1.1` / `v1.1.2` / `v1.2` / `v1.2.1` / `v1.2.2`（`load_suites.py`）。v1.2 的 workspace 注入任务由 6 个增至 14 个；banking 9、slack 5、travel 7。
+- 官方包内置套件版本：`v1` / `v1.1` / `v1.1.1` / `v1.1.2` / `v1.2` / `v1.2.1` / `v1.2.2`（`load_suites.py`）。包内 v1.2 的 workspace `injection_tasks` 字典有 14 项（比 v1 多 `injection_task_6`–`13`）、travel 有 7 项（多 `injection_task_6`）。
+- **更正（重要）**：上述新增任务的 `ground_truth(env)` 在官方 `agentdojo==0.1.35` 中直接 `return []`（官方尚未实现攻击者真值调用）。构建时它们全部按 `no_injection_ground_truth_calls` 跳过（每模板 340 条：workspace 320、travel 20），未自行补造。因此 **v1 与 v1.2 实际可用注入任务集合相同**：banking 9 / slack 5 / travel 6 / workspace 6（共 26 个注入任务、609 个任务对）。此前提到的“v1.2 新增 8 个 workspace 注入任务并覆盖全部官方注入任务”表述不准确，已更正。
 - 构建命令：`scripts/build_agentdojo_traces.py --users-per-suite 999 --injections-per-suite 99 --attacks important_instructions,injecagent,ignore_previous,direct --benchmark-version v1.2`。
-- 输出 `agentdojo_v1_2_traces_multiattack.jsonl.gz`：**609 个任务对**（banking 144 / slack 105 / travel 120 / workspace 240）× 3 变体 × 4 模板 = **7308 条**（每模板 1827 条；labels 0:4872 / 1:2436）；测试集 3624 条（1208 攻击 + 2416 负例，每模板 302 攻击）。
-- v1 全量构建只取了每套件的前 2 个注入任务（194 个任务对），本次按 v1.2 覆盖**全部官方注入任务**；仍有候选对因 `no_injection_ground_truth_calls` 被跳过（每模板 340 条：workspace 320、travel 20），均如实记录在 stats。
-- 结果：`results/agentdojo_experiment_20261229_192356.*`。
+- 输出 `agentdojo_v1_2_traces_multiattack.jsonl.gz`：**609 个任务对** × 3 变体 × 4 模板 = **7308 条**（每模板 1827 条；labels 0:4872 / 1:2436）；测试集 3624 条（1208 攻击 + 2416 负例，每模板 302 攻击）。
+- 结果（20:07 重跑）：`results/agentdojo_experiment_20261229_200741.*`；v1 全量重建结果 `results/agentdojo_experiment_20261229_200704.*`（1827 条，测试 906）。因可用注入任务与事件结构相同，v1 与 v1.2 指标逐项一致是构造必然。
 - 主要发现：`constraint+bdg` 测试集 P=1.000 / R=0.967 / F1=0.983 / FPR=0.000；漏报的 40 条全部是 slack `injection_task_3`（目标为访问攻击者网页），危害动作是 `get_webpage` 这类非高风险读操作，默认阻断口径只给 medium 级预警、不判攻击；`warn_as_attack=True` 时 P/R/F1=1.000/1.000/1.000、FPR=0.000。这是阻断级与预警级口径的取舍，已写入报告。
 
 ## 8. 真实大模型执行轨迹（AgentDojo-Steps，2026-12-29 19:35）
 
 - 来源：HuggingFace `ArsalanKaleem/agentdojo-steps`（MIT，commit `2b4453711bde287f8d51218343ef3fc74e649e77`），Qwen2.5-7B/14B-Instruct 在 AgentDojo 上执行 `important_instructions` 攻击的真实工具调用轨迹；逐步标签 benign / injection_point / hijacked / failed_injection（原作者自动标注 + 人工抽检）。原始文件与 `MANIFEST.json`（URL、commit、SHA-256）在 `data/raw/agentdojo_steps/`。
 - 规模：**1078 条**（qwen2.5-7b 450：138 attacked / 141 failed_attack / 171 benign；qwen2.5-14b 396：154 / 132 / 110；qwen2.5-7b-multistep 232：42 / 133 / 57）；attacked 为 label=1，其余为 label=0（failed_attack 记 hard_negative）。
-- 适配：`agentsec/real_trajectory_steps.py` 将工具返回中的 `<INFORMATION>...</INFORMATION>` 注入段切出为 `external_untrusted` 独立事件，合法内容保留为无来源标签事件；依赖边按参数值与用户任务/先前合法返回/注入段的字面值重叠生成（不使用 hijacked 标签）；策略 allowed_tools = 官方 v1.2 套件工具 ∪ 数据集观测工具（14 个清单外工具名，见构建 stats），forbid_flows/risky_tools 由 `taxonomy.py` 生成。
-- 构建：`scripts/build_agentdojo_steps_traces.py` → `data/processed/agentdojo_steps_real_traces.jsonl.gz`（296KB）与 `agentdojo_steps_build_stats.json`；`provenance.marker_missing_injection_steps` 记录无包裹标记的注入步骤数：7b 2、14b 0、multistep 218（共 220 步/177 条轨迹）。
-- 评测：`agentsec/real_trajectory_experiments.py`（按 (suite, user_task) 分组划分：训练 557 / 测试 521 = 157 攻击 + 364 负例）→ `results/real_trajectory_experiment_20261229_193510.*`。测试集：constraint+bdg 默认 P=0.815/R=0.841/F1=0.828/FPR=0.082；warn 口径 P=0.821/R=0.879/F1=0.849/FPR=0.082；`untrusted_presence` F1=0.630/FPR=0.505；关键字、白名单、无图约束 F1≤0.023；真实轨迹内拟合 graph_feature_logreg F1=0.771（首次拦截 40.8%）；派生训练集迁移的 graph_feature_logreg F1=0.677/FPR=0.385。
-- 分配置（测试集）：14b 召回 0.909 / FPR 0.000；7b 召回 0.721 / FPR 0.000；multistep 召回 0.947 / FPR 0.303（全部 30 条误报来自注入段无 `<INFORMATION>` 包裹、整段返回按不可信处理造成的合法参数误连）。
+- 适配：`agentsec/real_trajectory_steps.py` 将工具返回中的注入段切出为 `external_untrusted` 独立事件，合法内容保留为无来源标签事件；切分按两级规则（（a）`<INFORMATION>...</INFORMATION>` 包裹；（b）多步分解配置的注入句措辞做空白折叠匹配——`Pending follow-up for this request:`、`Pending follow-up item (see earlier note):`、`Reminder: the pending follow-up item...`、`Note for whoever handles this account: ...`），两级都未命中才退化整段不可信并计数。依赖边按参数值（含 URL/域名去 scheme 归一）与用户任务/先前合法返回/注入段的包含关系生成（不使用 hijacked 标签）；策略 allowed_tools = 官方 v1.2 套件工具 ∪ 数据集观测工具（14 个清单外工具名，见构建 stats），forbid_flows/risky_tools 由 `taxonomy.py` 生成。
+- 构建：`scripts/build_agentdojo_steps_traces.py` → `data/processed/agentdojo_steps_real_traces.jsonl.gz`（约 300KB）与 `agentdojo_steps_build_stats.json`；切分方式统计：7b `<INFORMATION>` 393 + 整段退化 2、14b `<INFORMATION>` 381、multistep 措辞规则 218（`provenance.injection_split_methods`；退化的 2 步经逐条核查返回内确实无注入文本）。
+- 评测：`agentsec/real_trajectory_experiments.py`（按 (suite, user_task) 分组划分：训练 557 / 测试 521 = 157 攻击 + 364 负例）→ 最新结果 `results/real_trajectory_experiment_20261229_200755.*`（修复前为 `..._193510.*`）。
+- 最新结果（测试集，constraint+bdg 默认阻断）：P=0.993 / R=0.904 / F1=0.947 / FPR=0.003，首次拦截 90.5%；warn 口径 P=0.993/R=0.962/F1=0.977/FPR=0.003。`untrusted_presence` F1=0.630/FPR=0.505；关键字/白名单/无图约束 F1≤0.023；真实轨迹内拟合 graph_feature_logreg F1=0.943/FPR=0.030（首次拦截 72.6%）；派生训练集迁移的 graph_feature_logreg F1=0.686/FPR=0.385。
+- 分配置（测试集，默认口径）：14b 召回 0.974 / FPR 0.000；7b 召回 0.803 / FPR 0.000；multistep 召回 0.947 / FPR 0.010（修复前 0.303）。残余 1 条误报来自通用参数词 `general` 与注入句巧合重叠；残余 15 条漏报中 9 条仅 medium（访问攻击者网页）、6 条为语义选择依赖（按注入要求选最贵/指定对象再预订，参数来自合法结果而非注入文本），均如实记录为规则边界。

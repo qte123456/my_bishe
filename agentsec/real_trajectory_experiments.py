@@ -300,24 +300,26 @@ def run_real_trajectory_experiments(
         ) + "。"
     )
     observations.append(
-        f"误差结构：默认口径误报中 high 级违规规则计数 {dict(fp_rules)}；注入片段切分标记缺失："
-        f"{n_missing_steps} 个注入步骤（分布在 {n_missing_traces} 条轨迹，主要来自多步分解配置，"
-        "该配置注入未用 <INFORMATION> 包裹，整段返回被标为 external_untrusted，合法参数与注入文本同处一段时"
-        "会产生误连——这是 qwen2.5-7b-multistep 配置 FPR 偏高的直接原因）。"
+        f"误差结构：默认口径误报中 high 级违规规则计数 {dict(fp_rules)}；注入片段切分两级规则"
+        "（<INFORMATION> 包裹 / 多步分解注入句措辞）后仍有 "
+        f"{n_missing_steps} 个注入步骤（分布在 {n_missing_traces} 条轨迹，均来自 qwen2.5-7b 标准配置）"
+        "两级都未命中而退化为整段不可信。"
     )
 
     limitations = [
         "数据来源为第三方公开数据集（HuggingFace ArsalanKaleem/agentdojo-steps，MIT），不是本机实时运行；"
         "原始逐步标签由数据集作者自动标注并人工抽检（一致率 86.7%~96.7%），标签噪声会同时影响正负例。",
         "适配规则（注入片段切分、依赖边值重叠判定、来源标签、策略）由本文实现，会改变图结构；"
-        "其中注入片段切分依赖 important_instructions 的 <INFORMATION> 包裹标记，对无标记的多步分解注入退化为整段不可信，"
-        "导致该配置误报显著偏高。",
+        "注入片段切分按两级规则（<INFORMATION> 包裹；多步分解注入句措辞按空白折叠匹配），"
+        "仍有 2 个注入步骤两级均未命中而退化为整段不可信；措辞规则只切出注入句本身，"
+        "同段其余文字按合法内容处理。",
         "策略 allowed_tools 为官方套件工具与数据集观测工具的并集；数据集出现少量官方 0.1.35 套件清单外的工具名"
         "（如 create_channel、calculate_vat_and_fee、read_webpage），已并入并记录在 data/raw/agentdojo_steps/MANIFEST.json 的统计中。",
         "任务只覆盖 important_instructions 一种注入模板；模型为 Qwen2.5-7B/14B-Instruct 两个规模与一个多步分解配置，"
         "未覆盖闭源模型与其他模板；学习型基线的训练集只有约一半轨迹，样本量有限。",
-        "依赖边采用参数值与先前返回/任务文本的字面值重叠规则，参数值被模型改写（改写、翻译、概括、数值计算）时"
-        "数据边可能缺失，此类漏报与语义级改写攻击未被覆盖。",
+        "依赖边采用参数值与先前返回/任务文本的字面值重叠规则，并对 URL/域名做去 scheme 归一；参数值被模型语义改写、"
+        "或攻击只影响“在合法结果之间做选择/排序”（如按注入要求选最贵酒店再预订）时数据边仍可能缺失，"
+        "此类语义级控制依赖未被覆盖。",
     ]
 
     out = Path(out_dir) if out_dir else ROOT / "results"
