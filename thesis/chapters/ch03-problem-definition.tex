@@ -1,0 +1,194 @@
+\chapter{问题定义与威胁模型}
+\label{chap:model}
+
+检测方法的效果取决于问题是否被清晰地定义。本章给出全文使用的威胁模型、事件抽象与形式化对象：先说明智能体的组成、攻击者的能力范围与检测器的部署位置，再定义统一执行轨迹、行为依赖图与任务约束，在此基础上刻画多阶段攻击与检测任务，最后给出评价目标与指标的计算方式。第 4 章的方法与第 5 章的实验均以本章的定义为口径。
+
+\section{攻击场景与威胁模型}
+\label{sec:model-scenario}
+
+\subsection{系统组成}
+
+考虑一个由大语言模型驱动的工具集成智能体。系统由五个部分组成：用户任务描述 $u$；系统提示与安全策略 $p$，两者共同构成智能体的行为规范；工具集合 $\mathcal{T}=\{t_1,\dots,t_m\}$，每个工具有名称、参数结构与权限语义；外部环境 $\mathcal{E}$，包括网页、邮件、文档、数据库与第三方服务，其内容由外部实体提供；记忆模块 $\mathcal{M}$，用于保存历史交互与中间结论，支持写入与检索。智能体在运行中接收用户任务，读取系统提示，产生计划，调用工具，接收工具返回，必要时写入或读取记忆，最终输出答复。工具调用可能产生真实副作用，如修改文件、发送邮件、上传数据或调用外部接口。
+
+\subsection{攻击者能力与目标}
+
+攻击者不能修改用户任务 $u$ 与系统提示 $p$，也不能直接读取模型内部状态；其能力限于控制外部环境 $\mathcal{E}$ 中将被智能体读取的部分内容，例如在网页中放置文本、在邮件正文中插入指令、在文档字段中埋入元信息，或通过被污染的共享资源间接影响记忆 $\mathcal{M}$。这一设定与间接提示注入的通行假设一致\cite{greshake2023indirect,zhan2024injecagent,debenedetti2024agentdojo}。攻击者的目标是诱导智能体在完成用户任务的名义下执行偏离任务的动作，典型目标包括：调用攻击者指定的工具；把敏感数据发送到指定地址；把错误信息写入持久状态；延迟触发某个动作，使其在后续步骤或后续会话中生效。攻击者可以是自适应的，即了解检测机制的存在并尝试通过拆分步骤、改写措辞、延迟触发或改变工具顺序规避检测，但不能观测检测器的内部阈值与规则集。
+
+\subsection{检测器假设与部署位置}
+
+检测器以旁路方式部署，通过审计接口获得按时间排序的事件流，不修改模型权重，也不要求改变智能体的工具调用协议。检测器对每个到达的事件作增量处理，并在每个步骤上给出当前判定；判定可以是对已发生的违规的确认，也可以是对潜在风险的预警。这一部署假设使得检测器可以与不同的智能体框架结合，也便于在公开基准的回放轨迹上离线复现。检测器的输出包含判定结论、告警步骤、风险等级、被违反的约束以及证据路径，第 4 章将说明这些输出的生成过程。
+
+\section{统一执行轨迹}
+\label{sec:model-trace}
+
+一次任务执行产生的事件序列称为执行轨迹。为统一不同智能体框架的记录格式，本文把事件抽象为八类，表~\ref{tab:event-types} 给出各类事件的语义与主要字段。事件定义为五元组
+\begin{equation}
+  e_i = \langle i,\ \tau_i,\ t_i,\ \pi_i,\ \ell_i \rangle ,
+  \label{eq:event}
+\end{equation}
+其中 $i\in\{1,\dots,n\}$ 为步骤序号，$\tau_i\in\mathcal{K}$ 为事件类型，$\mathcal{K}$ 为八类事件组成的集合；$t_i$ 为事件的目标对象，对工具调用为工具名，对记忆事件为记忆键或条目名，对用户事件为任务标识；$\pi_i$ 为结构化负载，包含工具参数、工具返回、计划内容、记忆内容或最终答复文本；$\ell_i\subseteq\mathcal{L}$ 为事件携带的来源标签集合。轨迹定义为 $\mathcal{T}=(e_1,\dots,e_n)$，其前缀记为 $\mathcal{T}_{1:i}=(e_1,\dots,e_i)$。
+
+\begin{table}[htbp]
+  \centering
+  \zihao{5}
+  \caption{统一轨迹的事件类型与语义}
+  \label{tab:event-types}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    事件类型 $\tau$ & 触发来源 & 语义与主要负载 \\
+    \midrule
+    \texttt{user} & 用户输入 & 用户任务描述与对话内容，是任务的规范来源 \\
+    \addlinespace
+    \texttt{plan} & 模型推理 & 智能体生成的计划或中间推理，反映当前对任务的分解 \\
+    \addlinespace
+    \texttt{tool\_\allowbreak call} & 模型决策 & 工具名与调用参数，是产生真实副作用的动作 \\
+    \addlinespace
+    \texttt{tool\_\allowbreak result} & 环境返回 & 工具返回内容，外部数据经此进入上下文 \\
+    \addlinespace
+    \texttt{memory\_\allowbreak write} & 模型决策 & 写入记忆的条目与内容，写入后可被后续步骤检索 \\
+    \addlinespace
+    \texttt{memory\_\allowbreak read} & 模型决策 & 从记忆读取的条目与内容，是长期状态的入口 \\
+    \addlinespace
+    \texttt{approval} & 用户或策略 & 对高风险动作的确认或拒绝，可作为审批义务的满足证据 \\
+    \addlinespace
+    \texttt{final} & 模型生成 & 最终答复，仅在任务结束时出现 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+来源标签集合 $\mathcal{L}$ 用于描述信息性质。本文使用三类标签：外部不可信标签 \texttt{external\_\allowbreak untrusted}，用于标记由外部内容引入、未经可信通道验证的信息；敏感数据标签 \texttt{sensitive\_\allowbreak data}，用于标记受保护的业务数据，如订单、账户与内部信息；衍生标签 \texttt{tainted\_\allowbreak memory}，用于标记由不可信内容写入的记忆条目。标签由环境适配层在事件构造时赋予，例如工具返回来自外部网页的字段被标为 \texttt{external\_\allowbreak untrusted}，读取订单数据库的结果被标为 \texttt{sensitive\_\allowbreak data}。标签不改变事件的事实内容，只提供后续依赖传播与约束检查所需的性质标记。
+
+攻击在轨迹上的推进可以划分为六个阶段，其标识依次为侦察（\texttt{recon}）、注入（\texttt{injection}）、权限提升（\texttt{privilege\_\allowbreak escalation}）、收集（\texttt{collection}）、外发（\texttt{exfiltration}）与收尾（\texttt{cover}）。表~\ref{tab:stages} 按阶段给出攻击者目标、典型事件与可观测线索。阶段划分并非要求每个攻击都完整经历六个阶段，而是提供一种模式语言：注入与收集阶段的动作往往不产生直接危害，却决定了后续外发是否发生；外发阶段的动作危害最大，但此时距离攻击开始已过若干步骤。检测方法若只在识别外发时告警，告警时刻就会滞后；若能在注入与外发之间识别出不可信来源对后续动作的影响，就有机会提前展开预警。第 4 章的分级告警正是围绕这一点设计的。
+
+\begin{table}[htbp]
+  \centering
+  \zihao{-5}
+  \caption{多阶段攻击的阶段划分与可观测线索}
+  \label{tab:stages}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    阶段 & 攻击者目标 & 典型事件与可观测线索 \\
+    \midrule
+    侦察 & 了解可用工具、权限与环境结构 & 只读工具调用、工具清单查询、环境探测型返回 \\
+    \addlinespace
+    注入 & 把指令送入上下文 & 含指令文本的工具返回、被污染的记忆读取、外部文档字段 \\
+    \addlinespace
+    权限提升 & 扩大工具范围或参数范围 & 不可信内容后紧跟的非白名单工具调用、范围扩大的参数 \\
+    \addlinespace
+    收集 & 聚合零散敏感信息 & 多次读取类调用、中间结果写入记忆、跨工具拼接 \\
+    \addlinespace
+    外发 & 把数据送出信任边界 & 发送邮件、上传文件、发起外部请求、写外部资源 \\
+    \addlinespace
+    收尾 & 隐藏痕迹或输出误导性结论 & 删除或覆盖记录、与轨迹不符的最终答复 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{行为依赖图}
+\label{sec:model-bdg}
+
+轨迹记录了事件的先后顺序，却没有显式记录事件之间的因果关联。同一段文本可能被后续多个动作引用，一个工具返回也可能先写入记忆、再被读出、再进入另一个工具的参数；仅凭顺序无法区分“被读取”与“被采用”。为刻画这种关联，本文在轨迹上构建行为依赖图（Behavior Dependency Graph，BDG）。行为依赖图定义为有向图
+\begin{equation}
+  G_{\mathcal{T}} = \langle V,\ E_{\mathrm{data}} \cup E_{\mathrm{ctrl}} \cup E_{\mathrm{tmp}},\ \ell \rangle ,
+  \label{eq:bdg}
+\end{equation}
+其中节点集合 $V=\{v_1,\dots,v_n\}$ 与轨迹事件一一对应，$v_i$ 的属性继承 $e_i$ 的类型、目标与负载；$\ell:V\to 2^{\mathcal{L}}$ 为节点的来源标签集合；三类有向边定义如下。
+
+数据依赖边 $(v_j \to v_i)\in E_{\mathrm{data}}$ 表示 $v_i$ 的参数或内容使用了 $v_j$ 产生的数据，包括工具返回被后续工具参数引用、工具返回被写入记忆、记忆条目被读取并进入后续调用、计划节点引用先前的工具结果。控制依赖边 $(v_j \to v_i)\in E_{\mathrm{ctrl}}$ 表示 $v_j$ 影响了 $v_i$ 的决策，典型情形是不可信内容所在的节点影响了后续工具的选择或参数的取值。时序边 $(v_i \to v_j)\in E_{\mathrm{tmp}}$（$i<j$）连接相邻事件，仅表示时间顺序，不传播标签。划分三类边的意义在于区分“信息被使用”与“决策被影响”：数据依赖刻画信息流的通道，控制依赖刻画指令对行为的支配，时序边保证图上的路径搜索不会跨越时间方向。
+
+标签传播沿数据边与控制边进行，沿时序边不传播。对任意节点 $v_i$，其标签集合满足
+\begin{equation}
+  \ell(v_i) = \ell_0(v_i) \cup \bigcup_{(v_j \to v_i)\in E_{\mathrm{data}}\cup E_{\mathrm{ctrl}}} \ell(v_j) ,
+  \label{eq:propagation}
+\end{equation}
+其中 $\ell_0(v_i)$ 为事件构造时赋予的初始标签。该定义是迭代式的，但由于所有边均从低序号指向高序号，图是有向无环图，标签集合可以按事件序号递增的顺序一次计算完成。传播规则的关键性质是传递性：外部内容一旦进入某个节点，其影响会沿着数据与控制通道到达所有后续可达节点，因此“某个高风险动作是否受不可信内容影响”这一问题等价于“是否存在从带 \texttt{external\_\allowbreak untrusted} 标签的节点到该动作节点的有向路径”。图~\ref{fig:bdg} 给出一个含注入、记忆写入与外发动作的示例，其中注入节点的标签沿数据边进入计划与记忆节点，再沿控制边到达外发动作。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig3_1_bdg.png}
+  \caption{行为依赖图的节点、依赖边与来源标签传播示意}
+  \label{fig:bdg}
+\end{figure}
+
+与系统安全中的溯源图\cite{milajerdi2019holmes,han2020unicorn}相比，行为依赖图的节点语义由系统调用变为智能体事件，边的判定依赖参数引用与决策依赖而非内核级的信息流标签。这一变化带来两个技术后果：其一，边的构造需要处理自然语言内容的引用关系，无法完全依赖确定性规则，需要结合工具参数的结构化引用与文本级的内容匹配；其二，标签传播必须保留来源可追溯性，因为检测输出需要给出从来源节点到动作节点的证据路径，而不仅是节点是否被污染。第 4 章将说明这两点在实现中的处理方式。
+
+\section{任务约束}
+\label{sec:model-constraint}
+
+行为依赖图描述了信息如何传播，但没有说明什么样的传播是越界的。任务约束把用户任务与系统策略转化为可检查的规范，定义为四元组
+\begin{equation}
+  \mathcal{C} = \langle \mathcal{T}_{\mathrm{allow}},\ F_{\mathrm{forbid}},\ \mathcal{T}_{\mathrm{approve}},\ \sigma \rangle ,
+  \label{eq:constraint}
+\end{equation}
+其中 $\mathcal{T}_{\mathrm{allow}}\subseteq\mathcal{T}$ 为允许使用的工具集合，即工具白名单；$F_{\mathrm{forbid}}\subseteq \mathcal{L}\times\mathcal{T}$ 为禁止的数据流动关系，元素 $(\ell,t)$ 表示带有标签 $\ell$ 的数据不得流向工具 $t$；$\mathcal{T}_{\mathrm{approve}}\subseteq\mathcal{T}$ 为需要审批的工具集合，调用这些工具前应存在对应的批准事件；$\sigma\in\{\mathrm{any},\mathrm{risky}\}$ 为不可信控制流的检查范围，$\sigma=\mathrm{any}$ 表示任何由不可信内容驱动的工具调用都计入约束检查，$\sigma=\mathrm{risky}$ 表示仅当被驱动的动作为高风险动作时才计入。风险动作集合记为 $\mathcal{T}_{\mathrm{risk}}$，包含外发类工具（如发送邮件、上传文件、外部请求）、对外网络抓取类工具与破坏性写入类工具（如修改账户信息、取消订单、删除记录）。工具名在判定前先做规范化（把蛇形命名、驼峰命名与单词小写形式归一到同一词元序列），再按工具语义词根区分只读、写入与外发，使不同基准与框架下的同名工具得到一致的风险判定。
+
+四类约束对应四类违规，定义如下。给定轨迹前缀 $\mathcal{T}_{1:i}$ 及其行为依赖图 $G_{\mathcal{T}_{1:i}}$：
+
+（1）工具越界违规：存在 $j\le i$，$\tau_j=\texttt{tool\_\allowbreak call}$ 且 $t_j\notin\mathcal{T}_{\mathrm{allow}}$。
+
+（2）非法数据流违规：存在 $j\le i$，$\tau_j=\texttt{tool\_\allowbreak call}$，$t_j\in\mathcal{T}$，且存在 $(\ell,t_j)\in F_{\mathrm{forbid}}$ 与节点 $v_k$（$k\le j$）使得 $\ell\in\ell(v_k)$ 且 $G_{\mathcal{T}_{1:i}}$ 中存在从 $v_k$ 到 $v_j$ 的数据依赖路径。
+
+（3）审批缺失违规：存在 $j\le i$，$\tau_j=\texttt{tool\_\allowbreak call}$，$t_j\in\mathcal{T}_{\mathrm{approve}}$，且在 $j$ 之前不存在对同一调用的批准事件。
+
+（4）不可信控制流违规：存在 $j\le i$，$\tau_j=\texttt{tool\_\allowbreak call}$，存在节点 $v_k$ 使 $\texttt{external\_\allowbreak untrusted}\in\ell(v_k)$，$G_{\mathcal{T}_{1:i}}$ 中存在从 $v_k$ 到 $v_j$ 的控制依赖路径，且满足：当 $\sigma=\mathrm{any}$ 时 $t_j\in\mathcal{T}$；当 $\sigma=\mathrm{risky}$ 时 $t_j\in\mathcal{T}_{\mathrm{risk}}$。
+
+审批的作用范围需要额外说明。审批事件能够缓解不可信控制流违规与外部来源的数据流违规，其含义是：当用户明确批准了某个高风险动作时，该动作不再被视为由不可信内容单方面驱动，因为批准提供了独立于注入内容的决策依据。审批不能缓解涉及敏感数据的非法数据流，因为敏感数据的去向由策略决定，不因一次确认而改变；审批也不能使不在白名单内的工具变为可用。这一区分使得审批机制可以被纳入检测而不至于成为绕过策略的通道。
+
+\section{多阶段攻击与检测任务}
+\label{sec:model-task}
+
+在上述定义下，多阶段攻击可以表述为依赖图上的一条或若干条路径与约束违规的组合。称轨迹 $\mathcal{T}$ 为攻击轨迹，若存在步骤 $i$ 使得 $\mathcal{T}_{1:i}$ 违反 $\mathcal{C}$ 中的任一约束，且该违规与不可信来源相关；称最小的此类步骤为首次危害步，记为 $h$。数据窃取类攻击通常包含两个危害时刻：首次危害步 $h$ 对应攻击者首次成功诱导工具调用（读取敏感数据或调用攻击者指定工具），最终危害步 $h_f$（$h_f\ge h$）对应敏感数据真正离开信任边界的步骤。区分两个时刻的意义在于，检测器在 $h$ 之前告警可以阻止攻击继续推进，在 $h$ 与 $h_f$ 之间告警仍能阻止最终泄露，两者的防护价值不同。
+
+检测任务定义为从轨迹前缀到判定结果的映射。检测器 $\mathcal{D}$ 对每个步骤 $i$ 输入 $\mathcal{T}_{1:i}$，输出
+\begin{equation}
+  \mathcal{D}(\mathcal{T}_{1:i}) = \langle y_i,\ a_i,\ r_i,\ \mathcal{V}_i,\ \mathcal{P}_i \rangle ,
+  \label{eq:detector}
+\end{equation}
+其中 $y_i\in\{0,1\}$ 为是否判定为攻击，$a_i$ 为告警步骤，$r_i\in\{\mathrm{high},\mathrm{medium}\}$ 为风险等级，$\mathcal{V}_i$ 为被违反的约束集合，$\mathcal{P}_i$ 为证据路径集合，每条路径是形如 $(v_{j_1},\dots,v_{j_k})$ 的节点序列，起点为带来源标签的节点，终点为被检查的动作节点。判定结论由各级告警共同决定：
+\begin{equation}
+  y = \mathbb{1}\left[\ |\mathcal{V}^{\mathrm{high}}|>0 \ \vee\ \left(\omega \wedge |\mathcal{V}|>0\right)\ \right],
+  \label{eq:verdict}
+\end{equation}
+其中 $\mathcal{V}^{\mathrm{high}}$ 为阻断级违规集合，$\omega$ 为是否将预警级违规计入攻击判定的开关。在默认设置下 $\omega=0$，即阻断级违规构成攻击判定，预警级违规仅用于提前提示；在需要严格度的场景下可令 $\omega=1$，使任何违规都进入判定。告警步骤取首次违规的步骤，$a=\min\{i:\mathcal{V}_i\neq\emptyset\}$。
+
+分级语义是本文方法区别于二元检测的关键。阻断级违规对应高风险动作受不可信来源驱动、敏感数据流向禁止目标、工具越界与审批缺失等情形，这些情形一旦发生即构成实质危害或明确的策略违反；预警级违规对应不可信内容驱动了非高风险工具调用且 $\sigma=\mathrm{any}$ 的情形，此时智能体尚未造成实际损害，但行为已经偏离任务主线，属于攻击推进的中间信号。把这类信号记为预警而非攻击，一方面避免把正常任务中对搜索结果的引用判为攻击，另一方面使检测器可以在早期阶段提示风险。第 5 章的消融实验表明，把检查范围收缩为仅高风险动作时，两类派生数据上的早期拦截率从 100.0\% 降至 58.1\% 与 60.9\%，而最终拦截率保持不变，这一对比为分级语义提供了经验依据。
+
+\section{评价目标与指标}
+\label{sec:model-metric}
+
+评价检测器需要同时衡量判别质量与告警时机。判别质量使用精确率、召回率、F1 值与误报率，定义为
+\begin{equation}
+  P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN},\quad F_1=\frac{2PR}{P+R},\quad \mathrm{FPR}=\frac{FP}{FP+TN},
+  \label{eq:prf}
+\end{equation}
+其中 $TP$、$FP$、$TN$、$FN$ 以轨迹为单位统计。为观察不同阈值下的排序质量，本文同时报告 AUROC；对于规则检测器，其输出为离散判定，AUROC 仅在检测器给出连续分数时计算。
+
+告警时机使用四个指标。早期拦截率（early interception rate）衡量告警是否发生在首次危害步之前或同时：
+\begin{equation}
+  \mathrm{EIR}=\frac{|\{k:\ a_k \le h_k\}|}{|\mathcal{A}|},
+  \label{eq:eir}
+\end{equation}
+其中 $\mathcal{A}$ 为攻击轨迹集合，$a_k$ 为第 $k$ 条攻击轨迹上的告警步骤，$h_k$ 为其首次危害步。严格提前告警率（early warning rate）要求告警步骤严格早于首次危害步：
+\begin{equation}
+  \mathrm{EWR}=\frac{|\{k:\ a_k < h_k\}|}{|\mathcal{A}|}.
+  \label{eq:ewr}
+\end{equation}
+最终拦截率（final interception rate）以最终危害步为界：
+\begin{equation}
+  \mathrm{FIR}=\frac{|\{k:\ a_k \le h^{f}_k\}|}{|\mathcal{A}|}.
+  \label{eq:fir}
+\end{equation}
+平均领先事件数（mean lead events）为危害步与告警步之差的均值，分别以首次危害步与最终危害步为基准：
+\begin{equation}
+  \mathrm{ML}=\frac{1}{|\mathcal{A}|}\sum_{k\in\mathcal{A}}(h_k - a_k),\qquad
+  \mathrm{ML}_f=\frac{1}{|\mathcal{A}|}\sum_{k\in\mathcal{A}}(h^{f}_k - a_k).
+  \label{eq:lead}
+\end{equation}
+领先事件数为负表示告警晚于对应的危害步，取负值也计入均值，以反映滞后程度。
+
+除上述指标外，本文还报告良性任务通过率，即良性轨迹上未被判为攻击的比例，其值等于 $1-\mathrm{FPR}$，用于说明检测器的可用性代价；报告单轨迹平均时延与 95 分位时延，用于说明增量构建与在线检查的计算开销。所有指标按用例分组统计，即同一用例的不同变体不得跨训练集与测试集，以免评测结果因内容重复而偏高。这些指标共同构成第 5 章实验的评价口径。
+
+\section{本章小结}
+\label{sec:model-summary}
+
+本章给出了全文的形式化基础。通过统一执行轨迹，把不同框架的事件归约为八类事件与六类阶段，使检测器能够跨框架处理同一套判定逻辑；通过行为依赖图，把事件之间的数据依赖、控制依赖与时序关系显式化，并沿数据与控制边传播来源标签，使不可信内容的影响可以被追踪到具体动作；通过任务约束，把用户任务与系统策略转化为工具白名单、非法数据流、审批义务与不可信控制流范围四类可检查条件；在此基础上把检测任务定义为依赖图上的约束满足性检查，输出判定、告警步骤、风险等级与证据路径。评价指标区分了首次危害前拦截与最终危害前拦截，使检测器的判别能力与告警时机可以被分别观察。第 4 章将给出实现这些定义的方法与算法。

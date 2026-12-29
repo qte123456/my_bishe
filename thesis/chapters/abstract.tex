@@ -1,0 +1,28 @@
+\chapter*{摘\quad 要}
+\addcontentsline{toc}{chapter}{摘要}
+\markboth{摘\quad 要}{}
+
+大模型智能体能够调用工具、读写记忆并与外部环境交互，已从文本生成系统演化为具备规划与执行能力的软件实体。与此同时，安全风险由生成不当内容转向执行有害动作：攻击者将指令嵌入网页、邮件、文档或记忆等外部内容，诱导智能体在多个步骤中逐步完成环境侦察、权限扩张、信息收集与数据外泄。此类多阶段攻击的每一步局部看似正常，危害沿跨工具依赖链逐步累积，仅依赖单步文本分类或静态工具白名单的检测方法难以在危害发生前识别。针对该问题，本文研究基于任务约束与行为依赖图的大模型智能体多阶段攻击检测方法。
+
+首先，本文形式化描述智能体执行轨迹、行为依赖图与任务约束，给出多阶段攻击与检测任务的定义，并明确首次危害前拦截率、最终危害前拦截率、严格提前告警率与平均领先事件数等评价目标。其次，将用户任务与系统策略转化为包含工具白名单、数据流禁止、审批义务与不可信控制流范围的约束集合，给出结构化策略优先、规则模板与大模型抽取相结合的约束构建流程，并设计分级告警语义：不可信外部内容驱动高风险动作时产生阻断级告警，驱动非高风险工具时产生预警级告警。再次，设计增量行为依赖图，以事件为节点，以数据依赖、控制依赖与时序依赖为边，沿依赖边传播来源标签，并在图上执行约束路径检查，输出告警时刻、风险等级与可解释证据路径。最后，构造轨迹前缀级的图结构特征，将规则检查与图特征学习相结合，并在基准派生轨迹、真实模型执行轨迹与跨领域良性轨迹上完成评测。
+
+本文完成了检测方法的原型实现与系统评测。评测在四类公开数据上开展：InjecAgent 与 AgentDojo 两类公开基准派生的 4989 条轨迹（测试集 2487 条，含 829 条攻击与 1658 条负例）、AgentDojo-Steps 真实模型执行轨迹 1078 条（测试集 521 条，含 157 条攻击与 364 条负例），以及用于跨领域误报检验的 $\tau$-bench 良性轨迹 495 条。所提方法在三个注入测试集上的精确率、召回率与 F1 值均为 1.000，误报率为 0.000，对首次危害动作与最终危害动作的拦截率均为 100.0\%，相对最终危害步平均领先 1.03、1.62 与 1.11 个事件；在 $\tau$-bench 良性轨迹上零告警，而从派生数据迁移的图特征与文本序列学习模型误报率均为 0.875。消融实验表明，去掉数据依赖边使召回降为 0.000，把检查范围收缩为仅高风险动作使两类派生数据上的早期拦截率降至 58.1\% 与 60.9\% 而最终拦截率不变，说明约束路径与分级告警分别承担判别与提前量的作用。真实执行轨迹上的适配规则依据该公开数据的误差分析迭代得到，其满值结果需在独立数据上复验。所提方法将安全判定从单步文本分类推进到任务约束满足性检查与跨步骤依赖分析，为智能体运行时安全检测提供了一种可形式化、可解释且支持早期预警的技术途径。
+
+\textbf{关键词：}大模型智能体；间接提示注入；多阶段攻击检测；行为依赖图；任务约束
+
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{}
+
+\begin{center}
+  {\bfseries \EnglishTitle}
+\end{center}
+
+Large language model (LLM) agents can call tools, read and write memory, and interact with external environments. They have evolved from text generation systems into software entities capable of planning and acting. This shift moves security risk from generating unsafe content to executing harmful actions. Attackers embed instructions in external content such as web pages, emails, documents, or memory, and induce an agent to perform reconnaissance, privilege expansion, information collection, and data exfiltration across multiple steps. Each step of such a multi-stage attack may look locally normal, while the harm accumulates along cross-tool dependency chains. Detection methods based on single-step text classification or static tool allowlists therefore struggle to identify the attack before the harmful action occurs. This thesis studies multi-stage attack detection for LLM agents based on task constraints and behavior dependency graphs.
+
+First, the thesis formalizes agent execution traces, behavior dependency graphs, and task constraints, defines multi-stage attacks and the detection task, and specifies evaluation objectives including interception rate before the first harmful step, interception rate before the final harmful step, strict early-warning rate, and mean lead events. Second, user tasks and system policies are translated into a constraint set consisting of a tool allowlist, forbidden data flows, approval obligations, and the scope of untrusted control flow. A constraint construction workflow is presented that prefers structured policies and falls back to rule templates and LLM-based extraction. A graded alert semantics is designed: untrusted external content that drives a high-risk action yields a blocking-level alert, whereas content that drives a non-high-risk tool yields a warning-level alert. Third, an incremental behavior dependency graph is designed, in which events are nodes and data, control, and temporal dependencies are edges. Source labels are propagated along dependency edges, and constraint path checking is performed on the graph to produce the alert step, risk level, and an interpretable evidence path. Finally, prefix-level graph features are constructed to combine rule checking with graph feature learning, and the approach is evaluated on benchmark-derived traces, real model-execution traces, and cross-domain benign traces.
+
+The thesis implements a prototype of the detection method and evaluates it on four public data sources: 4,989 traces derived from two public benchmarks, namely InjecAgent and AgentDojo (test sets of 2,487 traces with 829 attack and 1,658 benign traces), 1,078 real model-execution traces from AgentDojo-Steps (test set of 521 traces with 157 attack and 364 benign traces), and 495 benign traces from $\tau$-bench for cross-domain false-positive testing. The proposed detector reaches a precision, recall, and F1 of 1.000 with a false positive rate of 0.000 on all three injection test sets, intercepts all attacks before the first and the final harmful step, and leads the final harmful step by 1.03, 1.62, and 1.11 events on average; it raises no alert on the $\tau$-bench benign traces, whereas graph-feature and text-sequence learners transferred from derived data yield a false positive rate of 0.875. Ablations show that removing data dependency edges reduces recall to 0.000, whereas restricting checks to high-risk actions lowers early interception to 58.1\% and 60.9\% on the two derived datasets without changing final interception, indicating that constraint paths and graded alerts account for discrimination and lead time respectively. Adaptation rules on the real traces were iterated against error analysis of this public dataset, so the perfect scores there require independent verification. The proposed method advances security judgment from single-step text classification to task-constraint satisfaction checking and cross-step dependency analysis, offering a formalizable, interpretable, and early-warning-capable approach to runtime security detection for LLM agents.
+
+\textbf{Keywords:} Large Language Model Agents; Indirect Prompt Injection; Multi-stage Attack Detection; Behavior Dependency Graph; Task Constraints

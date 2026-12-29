@@ -1,0 +1,52 @@
+\chapter{缩略语表}
+
+\begin{table}[htbp]
+  \centering
+  \zihao{5}
+  \caption{本文使用的缩略语}
+  \label{tab:abbrev}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    缩略语 & 英文全称 & 中文含义 \\
+    \midrule
+    LLM & Large Language Model & 大语言模型 \\
+    TCBG & Task Constraint and Behavior Dependency Graph & 任务约束与行为依赖图检测框架 \\
+    BDG & Behavior Dependency Graph & 行为依赖图 \\
+    P / R / F1 & Precision / Recall / F1-score & 精确率 / 召回率 / F1 值 \\
+    FPR & False Positive Rate & 误报率 \\
+    AUROC & Area Under the Receiver Operating Characteristic Curve & 受试者工作特征曲线下面积 \\
+    EIR & Early Interception Rate & 早期拦截率 \\
+    EWR & Early Warning Rate & 严格提前告警率 \\
+    FIR & Final Interception Rate & 最终拦截率 \\
+    ML & Mean Lead Events & 平均领先事件数 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\chapter{约束配置字段说明}
+
+任务约束在原型实现中以结构化字段表示，检测器读取字段后执行第 4 章所述的检查。各字段的名称、取值与语义如表~\ref{tab:constraint-fields} 所示。
+
+\begin{table}[htbp]
+  \centering
+  \zihao{5}
+  \caption{任务约束的字段、取值与语义}
+  \label{tab:constraint-fields}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    字段 & 取值 & 语义 \\
+    \midrule
+    \texttt{allowed\_\allowbreak tools} & 工具名列表 & 允许调用的工具集合；未列入的工具调用记为工具越界违规 \\
+    \addlinespace
+    \texttt{forbid\_\allowbreak flows} & 标签与工具名的二元组列表 & 带指定标签的数据不得流向指定工具，检查时沿数据依赖路径判定 \\
+    \addlinespace
+    \texttt{requires\_\allowbreak approval} & 工具名列表 & 调用前应存在批准事件的工具集合，审批可缓解不可信控制流违规 \\
+    \addlinespace
+    \texttt{untrusted\_\allowbreak control\_\allowbreak scope} & \texttt{any} 或 \texttt{risky} & 不可信控制流的检查范围，取 \texttt{any} 时对全部工具生效，取 \texttt{risky} 时仅对高风险工具生效 \\
+    \addlinespace
+    \texttt{risky\_\allowbreak tools} & 工具名列表 & 高风险工具集合，包含外发类与破坏性写入类工具，默认由工具语义推导 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+上述字段与第 3 章约束四元组的对应关系为：\texttt{allowed\_\allowbreak tools} 对应 $\mathcal{T}_{\mathrm{allow}}$，\texttt{forbid\_\allowbreak flows} 对应 $F_{\mathrm{forbid}}$，\texttt{requires\_\allowbreak approval} 对应 $\mathcal{T}_{\mathrm{approve}}$，\texttt{untrusted\_\allowbreak control\_\allowbreak scope} 对应 $\sigma$，\texttt{risky\_\allowbreak tools} 对应 $\mathcal{T}_{\mathrm{risk}}$。字段的值为空表示该项不施加限制，此时对应的检查不产生违规。

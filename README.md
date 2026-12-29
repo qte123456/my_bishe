@@ -37,6 +37,7 @@
 - `scripts/thesis_figures.py`：按结果 JSON/预测读取真实数值生成论文第 5 章数值图（需 matplotlib 环境）。
 - `results/`：每次运行的原始预测、汇总 JSON/CSV/MD（按时间戳命名，不覆盖历史）。
 - `实验记录.md`：如实记录每次运行、数据来源、结果、局限与 GitHub 备份日志。
+- `thesis/`：论文 LaTeX 源码与编译 PDF 的备份镜像（正文源目录为工作区 `../thesis/`，修改请改源目录后再同步）。
 - `tests/`：单元测试。
 
 ## 运行
