@@ -81,3 +81,12 @@ wheel 共 116 个文件，解压到 `data/raw/agentdojo/`（约 1.0 MB），**�
 - 修复：`_contains_injection` 增加 `_match_norm`，消除 YAML 折行与引号转义导致的匹配失败（修复前 `injecagent`/`direct` 各多跳过 123 条）；修复前后 `important_instructions` 582 条轨迹所有结构与标签字段完全一致。
 - 结果：`results/agentdojo_experiment_20261229_181508.*`。按模板分组看，4 模板指标逐项相同——因为 4 模板的轨迹在事件结构、标签与依赖边上完全一致，只有注入文本字符串不同；这是数据构造的必然，不能当作跨模板泛化的统计证据。
 - 评测脚本 `agentsec/agentdojo_experiments.py` 增加按模板（`attack_type`）分组统计与报告表格。
+
+## 7. 官方 v1.2 全注入任务扩展（2026-12-29 19:20）
+
+- 官方包内置套件版本：`v1` / `v1.1` / `v1.1.1` / `v1.1.2` / `v1.2` / `v1.2.1` / `v1.2.2`（`load_suites.py`）。v1.2 的 workspace 注入任务由 6 个增至 14 个；banking 9、slack 5、travel 7。
+- 构建命令：`scripts/build_agentdojo_traces.py --users-per-suite 999 --injections-per-suite 99 --attacks important_instructions,injecagent,ignore_previous,direct --benchmark-version v1.2`。
+- 输出 `agentdojo_v1_2_traces_multiattack.jsonl.gz`：**609 个任务对**（banking 144 / slack 105 / travel 120 / workspace 240）× 3 变体 × 4 模板 = **7308 条**（每模板 1827 条；labels 0:4872 / 1:2436）；测试集 3624 条（1208 攻击 + 2416 负例，每模板 302 攻击）。
+- v1 全量构建只取了每套件的前 2 个注入任务（194 个任务对），本次按 v1.2 覆盖**全部官方注入任务**；仍有候选对因 `no_injection_ground_truth_calls` 被跳过（每模板 340 条：workspace 320、travel 20），均如实记录在 stats。
+- 结果：`results/agentdojo_experiment_20261229_192356.*`。
+- 主要发现：`constraint+bdg` 测试集 P=1.000 / R=0.967 / F1=0.983 / FPR=0.000；漏报的 40 条全部是 slack `injection_task_3`（目标为访问攻击者网页），危害动作是 `get_webpage` 这类非高风险读操作，默认阻断口径只给 medium 级预警、不判攻击；`warn_as_attack=True` 时 P/R/F1=1.000/1.000/1.000、FPR=0.000。这是阻断级与预警级口径的取舍，已写入报告。

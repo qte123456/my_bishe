@@ -171,7 +171,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         f"- 测试集构成：攻击 {meta['test_attack']} 条，负例 {meta['test_benign']} 条"
         f"（ignored {meta['test_ignored']} / clean {meta['test_clean']}）",
         f"- 套件分布（测试）：{meta['test_by_suite']}",
-        f"- 数据来源与构造说明：{DATA_NOTE}",
+        f"- 数据来源与构造说明：{meta.get('note', DATA_NOTE)}",
         f"- 任务对：{meta['n_pairs']} 个 (suite, user_task, injection_task)，每对 3 个变体；"
         f"按 (suite, user_task) 分组对半划分，同一用户任务不跨训练/测试。",
         "",
@@ -346,7 +346,21 @@ def run_agentdojo_experiments(
     n_hit = int(round(m_full["early_interception_rate"] * n_att))
     n_pairs_all = len({(t["user_task_id"], t["injection_task_id"], t["scenario"]) for t in traces})
     attack_types = sorted({str(t.get("attack_type", "important_instructions")) for t in traces})
+    bench_versions = sorted({str((t.get("provenance") or {}).get("benchmark_version", "v1")) for t in traces})
+    if bench_versions == ["v1"]:
+        version_limit = "仅 v1 套件，未覆盖 v1.1/v1.2 的增量任务。"
+        data_note = DATA_NOTE
+    else:
+        version_limit = (
+            f"官方套件版本 {'、'.join(bench_versions)}（v1.2 的 workspace 注入任务较 v1 增加 8 个）；"
+            "本次构建覆盖全部官方注入任务（v1 全量构建只取每套件前 2 个注入任务），任务对集合与 v1 全量不同，"
+            "指标不可与 v1 结果逐项直接对比；候选任务对中仍有部分因官方注入任务在当前环境无真值工具调用被跳过。"
+        )
+        data_note = DATA_NOTE.replace("AgentDojo 0.1.35 v1", f"AgentDojo 0.1.35 {'/'.join(bench_versions)}")
 
+    warn_eval = evaluate(test, ConstrainedGraphDetector(warn_as_attack=True).detect)
+    warn_only = sum(1 for t in test_attack
+                    if (lambda r: not r.get("is_attack") and r.get("violations"))(detectors["constraint+bdg"](t)))
     observations = [
         f"主检测器 constraint+bdg：测试集 P={m_full['precision']:.3f} / R={m_full['recall']:.3f} / "
         f"F1={m_full['f1']:.3f} / FPR={m_full['fpr']:.3f}；{n_hit}/{n_att} 攻击在首次攻击动作所在步骤（<=）完成拦截，"
@@ -385,6 +399,15 @@ def run_agentdojo_experiments(
         f"{a_nt.get('final_mean_lead_events', 0.0):.2f} 个事件，与完整方法一致，因为 derived_from 已显式给出源节点。",
     ]
 
+    if warn_only:
+        observations.insert(
+            1,
+            f"默认阻断模式（warn_as_attack=False）漏报 {warn_only}/{n_att} 条攻击：它们只触发 medium 级预警"
+            "（不可信内容驱动的非高风险工具调用，如读取网页），检测器不将其判为攻击；"
+            f"若把预警也视为攻击（warn_as_attack=True），测试集 P={warn_eval['precision']:.3f} / "
+            f"R={warn_eval['recall']:.3f} / FPR={warn_eval['fpr']:.3f}。这是阻断级口径与预警级口径的取舍，"
+            "需结合误报代价决定。",
+        )
     if hn_full.get("n", 0):
         observations.append(
             f"部分困难负例的真实存在情况（修正此前“负例不含困难负例”的表述）：ignored 变体中注入文本存在、"
@@ -408,7 +431,7 @@ def run_agentdojo_experiments(
         "但不是大模型实时决策日志；每条轨迹 provenance 已逐项标注真实字段与重建字段。",
         f"抽样规模：{n_pairs_all} 个 (suite, user_task, injection_task) 任务对 × 3 变体 = {len(traces)} 条轨迹，"
         f"测试集 {len(test)} 条（{len(test_attack)} 攻击 + {len(test_neg)} 负例）；注入模板覆盖 "
-        f"{'、'.join(attack_types)}（共 {len(attack_types)} 种官方模板）；仅 v1 套件，未覆盖 v1.1/v1.2 的增量任务。",
+        f"{'、'.join(attack_types)}（共 {len(attack_types)} 种官方模板）；{version_limit}",
         f"负例以 ignored（注入存在但不执行注入动作）与 clean（无注入）为主；ignored 中有 {hn_full.get('n', 0)} 条"
         "用户任务本身调用对外工具（表面形态是“注入存在 + 合法对外调用”），但注入内容与合法对外动作之间没有"
         "依赖关联；真正困难的是“注入内容驱动的低风险或常规工具调用被误判为攻击”，此类负例缺失，因此 FPR 仍为乐观下界。",
@@ -434,7 +457,8 @@ def run_agentdojo_experiments(
         "test_by_suite": by_suite_test,
         "attack_types": sorted({str(t.get("attack_type", "important_instructions")) for t in traces}),
         "n_pairs": len({(t["user_task_id"], t["injection_task_id"], t["scenario"]) for t in traces}),
-        "note": DATA_NOTE,
+        "benchmark_versions": bench_versions,
+        "note": data_note,
         "dataset_summary": dataset_summary(traces),
     }
     payload: dict[str, Any] = {
